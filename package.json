@@ -1,0 +1,22 @@
+{
+  "name": "aidesoin",
+  "version": "1.0.0",
+  "description": "AideSoin — application web (PWA) pour les équipes soignantes en EHPAD : tournée de soins, transmissions ciblées, suivi des résidents, alertes, planning, messagerie, protocoles et formation.",
+  "private": true,
+  "type": "module",
+  "main": "server/index.js",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch server/index.js",
+    "seed": "node --disable-warning=ExperimentalWarning server/db/seed.js --reset",
+    "test": "node --disable-warning=ExperimentalWarning --test \"tests/**/*.test.js\"",
+    "icons": "node scripts/generate-icons.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  },
+  "license": "UNLICENSED"
+}

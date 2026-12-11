@@ -1,0 +1,100 @@
+/* Styles spécifiques — pages-a : liste des résidents, dossier résident, formulaire, DLU */
+
+/* ── Liste des résidents ─────────────────────────────────────────── */
+.residents-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.resident-card { position: relative; }
+.resident-card-main { flex: 1; min-width: 0; }
+.resident-card-main .resident-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.resident-card-flags { display: flex; flex-direction: column; align-items: flex-end; gap: 0.3rem; flex: none; }
+.resident-card-flags .icon.muted { margin-top: auto; }
+.resident-card .avatar.room.avatar-lg { width: 54px; height: 54px; font-size: 1.05rem; font-weight: 700; }
+.resident-card.has-critical { box-shadow: inset 4px 0 0 var(--danger), var(--shadow-sm); }
+.resident-card.is-inactive { opacity: 0.62; }
+.sector-heading { display: flex; align-items: center; gap: 0.45rem; font-size: 1rem; color: var(--text-2); margin: 0 0 0.6rem; }
+.sector-heading .dot { width: 0.75rem; height: 0.75rem; }
+.quick-filters { margin-top: -0.4rem; }
+.residents-page .segmented button { min-height: 36px; padding: 0.3rem 0.75rem; font-size: 0.85rem; }
+
+/* ── Dossier résident ────────────────────────────────────────────── */
+.resident-page .mb-0 { margin-bottom: 0; }
+.resident-hero .grow { min-width: 220px; }
+.resident-hero-meta { display: flex; flex-wrap: wrap; gap: 0.3rem 1.1rem; color: var(--text-2); font-size: 0.93rem; margin-top: 0.35rem; }
+.resident-hero-meta > span { display: inline-flex; align-items: center; gap: 0.3rem; }
+.resident-actions { align-self: flex-start; }
+.resident-tabs { margin-top: 1rem; }
+.resident-tabs .tab .count { margin-left: 0.4rem; }
+.count.warning { background: var(--warning); }
+.resident-synthese { align-items: start; }
+.resident-synthese .list-item { min-height: 48px; padding: 0.6rem 1rem; }
+.resident-page .card-header h2.card-title, .resident-page .card-header h3.card-title { font-size: 1rem; }
+
+/* Chronologie */
+.timeline-date .icon { width: 0.95em; height: 0.95em; vertical-align: -2px; }
+.timeline-title { margin-top: 0.1rem; }
+.timeline-item .dar { margin-top: 0.3rem; }
+
+/* Graphiques */
+.chart-card .card-header { padding: 0.7rem 1rem; }
+.chart-card .card-body { padding: 0.75rem 1rem 0.9rem; }
+.legend-swatch { display: inline-block; width: 16px; height: 3px; border-radius: 2px; }
+.legend-swatch.s1 { background: var(--primary); }
+.legend-swatch.s2 { background: #7e57c2; }
+
+/* Plan de soins */
+.plan-slot-title { padding: 0.5rem 1rem; background: var(--surface-2); border-bottom: 1px solid var(--border); font-weight: 650; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--text-2); }
+.plan-task.inactive { opacity: 0.6; }
+.plan-task .task-meta { margin-top: 0.2rem; }
+.day-dots { display: inline-flex; gap: 2px; }
+.day-dots span { width: 1.15rem; height: 1.15rem; border-radius: 4px; display: inline-grid; place-items: center; font-size: 0.64rem; font-weight: 700; background: var(--surface-3); color: var(--text-3); }
+.day-dots span.on { background: var(--primary-50); color: var(--primary); }
+.day-toggle { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+.day-toggle > button:not(.chip) { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-2); font-weight: 700; cursor: pointer; }
+.day-toggle > button:not(.chip):hover { border-color: var(--primary); color: var(--primary); }
+.day-toggle > button.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+:root[data-theme='sombre'] .day-toggle > button.on { color: #06201b; }
+
+/* Évaluations */
+.assessment-row { width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--border); font: inherit; color: inherit; padding: 0.55rem 0.25rem; min-height: 48px; cursor: pointer; }
+.assessment-row:last-child { border-bottom: 0; }
+.assessment-row:hover { background: var(--surface-2); }
+.sticky-score { position: sticky; bottom: -1.1rem; z-index: 2; background: var(--surface); box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.06); }
+
+/* Événements */
+.incident-row { padding: 0.9rem 1rem; border-bottom: 1px solid var(--border); }
+.incident-row:last-child { border-bottom: 0; }
+
+/* Formulaire résident */
+.resident-form .form-section:first-child { margin-top: 0; }
+.device-checks { gap: 0.35rem 1.25rem; }
+.device-checks .check { min-width: 220px; }
+
+details > summary { cursor: pointer; }
+
+@media (max-width: 900px) {
+  .resident-actions { width: 100%; }
+  .resident-actions .btn { flex: 1; justify-content: center; }
+  .residents-grid { grid-template-columns: 1fr; }
+}
+
+/* ── Dossier de liaison d'urgence (impression) ───────────────────── */
+.dlu .dlu-head { display: flex; justify-content: space-between; gap: 12pt; align-items: flex-start; border-bottom: 2pt solid #000; padding-bottom: 6pt; margin-bottom: 6pt; }
+.dlu .dlu-head .estab { font-size: 9.5pt; text-align: right; }
+.dlu .confidential { display: inline-block; border: 1.25pt solid #000; padding: 1pt 6pt; font-size: 8.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-top: 3pt; }
+.dlu .value { font-weight: 600; }
+.dlu .allergy-box { border: 2pt solid #b00; padding: 5pt 7pt; font-weight: 700; color: #b00; }
+.dlu .allergy-box.none { border-color: #777; color: #000; font-weight: 600; }
+.dlu .fill-box { border: 0.75pt dashed #777; min-height: 34pt; padding: 4pt 6pt; color: #555; font-size: 9pt; }
+.dlu .pre { white-space: pre-wrap; }
+.dlu .dlu-foot { margin-top: 10pt; border-top: 0.75pt solid #777; padding-top: 4pt; font-size: 8.5pt; color: #333; display: flex; justify-content: space-between; gap: 10pt; flex-wrap: wrap; }
+.dlu section { break-inside: avoid; }
+.dlu .tags { display: flex; flex-wrap: wrap; gap: 3pt 10pt; }
+.dlu .warn { font-weight: 700; }
+@media print {
+  .dlu .allergy-box { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* Icône + texte en ligne (les SVG sont display: block) */
+.icon-text { display: inline-flex; align-items: center; gap: 0.35rem; vertical-align: middle; }
+.table-wrap.flush { border: 0; border-radius: 0; }
+/* .muted sert aussi de modificateur de puce dans la chronologie : on garde un texte lisible */
+.resident-page .timeline-item.muted { color: var(--text); }

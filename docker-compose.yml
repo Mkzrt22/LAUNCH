@@ -1,0 +1,38 @@
+# Déploiement simple : application + reverse proxy HTTPS (Caddy, certificats automatiques).
+# 1. Renseigner le nom de domaine dans Caddyfile (ou utiliser :443 en interne avec un certificat local).
+# 2. docker compose up -d
+# 3. Récupérer le mot de passe administrateur initial : docker compose logs app | grep -A2 "administrateur"
+#
+# ⚠️ Données de santé : en production, l'hébergement doit être certifié HDS (voir docs/CONFORMITE.md).
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      SEED_DEMO: "0"
+      TRUST_PROXY: "1"
+      TZ_ESTABLISHMENT: Europe/Paris
+      # ADMIN_PASSWORD: "à définir, sinon généré et affiché une fois dans les logs"
+    volumes:
+      - aidesoin-data:/data
+    expose:
+      - "3000"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  aidesoin-data:
+  caddy-data:
+  caddy-config:
