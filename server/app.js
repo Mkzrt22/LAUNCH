@@ -8,7 +8,7 @@ import { authenticate, requireAuth } from './lib/auth.js';
 import { securityHeaders, csrfGuard, rateLimit } from './lib/security.js';
 import { sseHandler } from './lib/events.js';
 import { HttpError } from './lib/util.js';
-import { getSettings } from './db/index.js';
+import { getSettings, q } from './db/index.js';
 
 import authRoutes from './routes/auth.js';
 import usersRoutes from './routes/users.js';
