@@ -46,7 +46,7 @@ export function createApp() {
   app.get('/api/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
   app.get('/api/settings/public', (req, res) => {
     const s = getSettings();
-    res.json({ app_name: s.app_name, establishment_name: s.establishment.name, demo: config.seedDemo && !config.isProd });
+    res.json({ app_name: s.app_name, establishment_name: s.establishment.name, demo: config.seedDemo && !!q.get("SELECT 1 FROM users WHERE username = 'demo.as'") });
   });
 
   app.use('/api', csrfGuard);
