@@ -10,6 +10,7 @@ import { residentOr404, formatResident, AUTHOR_SQL } from '../lib/helpers.js';
 import { broadcast } from '../lib/events.js';
 import { upcomingForResident } from '../lib/agenda.js';
 import { listRestraints } from '../lib/restraints.js';
+import { nutritionBrief } from '../lib/nutrition.js';
 
 const router = Router();
 const O = RESIDENT_OPTIONS;
@@ -40,6 +41,9 @@ const residentSchema = {
   wandering_risk: { type: 'int', min: 0, max: 2, label: 'Risque de fugue' },
   pressure_risk: { type: 'int', min: 0, max: 2, label: "Risque d'escarre" },
   hydration_target_ml: { type: 'int', min: 500, max: 3000, label: 'Objectif hydrique' },
+  height_cm: { type: 'number', nullable: true, min: 100, max: 220, label: 'Taille' },
+  height_source: { type: 'enum', nullable: true, values: ['toise', 'chumlea', 'declaree'], label: 'Mesure de la taille' },
+  usual_weight_kg: { type: 'number', nullable: true, min: 20, max: 250, label: 'Poids habituel' },
   devices: { type: 'array', max: 30, of: { type: 'enum', values: keys(O.devices) }, label: 'Appareillages' },
   habits: { type: 'text', nullable: true, max: 4000, label: 'Habitudes de vie' },
   preferences: { type: 'text', nullable: true, max: 4000, label: 'Goûts et préférences' },
@@ -147,6 +151,7 @@ router.get('/:id', (req, res) => {
       falls_90_days: falls90,
       next_appointments: upcomingForResident(id, 3),
       restraints: listRestraints({ residentId: id }),
+      nutrition: nutritionBrief(id),
     },
   });
 });

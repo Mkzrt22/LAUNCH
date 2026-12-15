@@ -134,7 +134,10 @@ function checkWeightLoss(obs, t, add) {
   if (sixMonths && sixMonths.value > 0) {
     const pct = ((sixMonths.value - obs.value) / sixMonths.value) * 100;
     if (pct >= 10) {
-      add('perte_poids', 'attention', `Perte de poids : −${fmt(pct)} % en 6 mois`, 'Risque de dénutrition : prévenir l\'infirmier(e).');
+      // HAS 2021 : une perte ≥ 15 % en 6 mois est un critère de dénutrition sévère
+      const severe = pct >= 15;
+      add('perte_poids', severe ? 'critique' : 'attention', `Perte de poids${severe ? ' sévère' : ''} : −${fmt(pct)} % en 6 mois`,
+        `${fmt(sixMonths.value)} kg le ${frDate(sixMonths.date)} → ${fmt(obs.value)} kg. Risque de dénutrition : prévenir l'infirmier(e).`);
     }
   }
 }

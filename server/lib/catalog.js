@@ -253,6 +253,31 @@ export const RESTRAINT_ALTERNATIVES = [
   'Accompagnement aux toilettes programmé',
 ];
 
+// ── Nutrition : dépistage de la dénutrition (HAS, novembre 2021, personne de 70 ans et plus) ──
+export const NUTRITION_CONCLUSIONS = {
+  non_denutri: { label: 'Pas de dénutrition', tone: 'success' },
+  denutrition: { label: 'Dénutrition modérée', tone: 'warning' },
+  denutrition_severe: { label: 'Dénutrition sévère', tone: 'danger' },
+};
+
+export const NUTRITION_MEASURES = {
+  enrichissement: 'Enrichissement de l\'alimentation',
+  cno: 'Compléments nutritionnels oraux (CNO)',
+  collations: 'Repas fractionnés, collations',
+  aide_repas: 'Aide ou stimulation pendant les repas',
+  texture: 'Texture adaptée (avis orthophoniste si troubles de déglutition)',
+  bucco_dentaire: 'Soins et avis bucco-dentaires',
+  dieteticien: 'Avis de la diététicienne',
+  suivi_apports: 'Suivi des apports à chaque repas',
+  pesee_hebdo: 'Pesée hebdomadaire',
+};
+
+export const HEIGHT_SOURCES = {
+  toise: 'Mesurée (toise)',
+  chumlea: 'Estimée (hauteur talon-genou, formule de Chumlea)',
+  declaree: 'Déclarée (pièce d\'identité, famille)',
+};
+
 export function meta() {
   return {
     slots: SLOTS,
@@ -280,5 +305,8 @@ export function meta() {
     restraint_periods: RESTRAINT_PERIODS,
     restraint_check_items: RESTRAINT_CHECK_ITEMS,
     restraint_alternatives: RESTRAINT_ALTERNATIVES,
+    nutrition_conclusions: NUTRITION_CONCLUSIONS,
+    nutrition_measures: NUTRITION_MEASURES,
+    height_sources: HEIGHT_SOURCES,
   };
 }

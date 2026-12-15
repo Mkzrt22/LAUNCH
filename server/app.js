@@ -33,6 +33,7 @@ import pushRoutes from './routes/push.js';
 import agendaRoutes from './routes/agenda.js';
 import restraintRoutes from './routes/restraints.js';
 import calendarRoutes, { icalFeed } from './routes/calendar.js';
+import nutritionRoutes from './routes/nutrition.js';
 
 export function createApp() {
   const app = express();
@@ -85,6 +86,7 @@ export function createApp() {
   api.use('/agenda', agendaRoutes);
   api.use('/restraints', restraintRoutes);
   api.use('/calendar', calendarRoutes);
+  api.use('/nutrition', nutritionRoutes);
   api.use('/', settingsRoutes);
   api.use('/', dashboardRoutes);
   app.use('/api', api);

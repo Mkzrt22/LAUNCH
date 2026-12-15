@@ -6,7 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import config from '../config.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 // Valeurs par défaut des paramètres de l'établissement
 export const DEFAULT_SETTINGS = {
@@ -107,12 +107,23 @@ export function close() {
   }
 }
 
+/** Ajoute une colonne absente d'une table existante (migration idempotente) */
+function ensureColumn(table, column, definition) {
+  const columns = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+  if (!columns.includes(column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+}
+
 function migrate() {
   const schema = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
   db.exec(schema);
   const row = db.prepare('SELECT version FROM schema_version LIMIT 1').get();
   if (!row) db.prepare('INSERT INTO schema_version (version) VALUES (?)').run(SCHEMA_VERSION);
-  // Les futures migrations incrémentales se placent ici (if (row.version < 2) {...}).
+  // Version 2 : taille et poids habituel (suivi nutritionnel). CREATE TABLE IF NOT EXISTS ne modifie pas
+  // une table existante : les colonnes ajoutées depuis sont créées ici, sans perte de données.
+  ensureColumn('residents', 'height_cm', 'REAL');
+  ensureColumn('residents', 'height_source', 'TEXT');
+  ensureColumn('residents', 'usual_weight_kg', 'REAL');
+  if (row && row.version < SCHEMA_VERSION) db.prepare('UPDATE schema_version SET version = ?').run(SCHEMA_VERSION);
   // Paramètres par défaut manquants
   for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
     db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)').run(key, JSON.stringify(value));

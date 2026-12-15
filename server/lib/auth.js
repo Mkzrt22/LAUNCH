@@ -58,6 +58,7 @@ export const PERMISSIONS = {
   'agenda.delete': NURSE_UP,
   'restraints.check': ALL,           // surveillance, pose et retrait des contentions
   'restraints.manage': NURSE_UP,     // saisie de la prescription, reconduction, arrêt
+  'nutrition.assess': NURSE_UP,      // bilan nutritionnel : critères cliniques, conclusion, mesures
 };
 
 export function can(user, perm) {

@@ -23,6 +23,9 @@ import { invalidateResidents } from '../components/residents-cache.js';
 import { appointmentItem } from '../components/appointment-item.js';
 import { openAppointmentForm } from '../components/appointment-form.js';
 import { restraintCard, restraintGuide, openRestraintForm, urgency } from '../components/restraint.js';
+import {
+  kg, signedPct, changeTone, screeningBadges, weighInput, criteriaPanel, openAssessmentForm, assessmentList, canAssess,
+} from '../components/nutrition.js';
 
 // ── Utilitaires ───────────────────────────────────────────────────────
 const RO = () => state.meta.resident_options;
@@ -75,6 +78,14 @@ function kv(pairs) {
   return h('dl.kv', null, pairs.filter(Boolean).map(([k, v]) => [h('dt', null, k), h('dd', null, dash(v))]));
 }
 
+/** Tuile « Poids » de la synthèse : dernier poids et évolution sur 1 mois */
+function nutritionTile(n) {
+  if (!n) return null;
+  const change = n.change1m_pct !== null && n.change1m_pct !== undefined ? ` (${signedPct(n.change1m_pct)} en 1 mois)` : '';
+  const tone = { danger: 'danger', warning: 'warn' }[changeTone(n.change1m_pct)] || (n.due ? 'warn' : '');
+  return tile('Poids', n.last ? `${kg(n.last.value)}${change}` : 'Jamais pesé(e)', tone);
+}
+
 function tile(lbl, value, tone) {
   return h(`div.info-tile${tone ? `.${tone}` : ''}`, null, h('div.label', null, lbl), h('div.value', null, dash(value)));
 }
@@ -114,7 +125,7 @@ export default async function residentPage(ctx) {
   let r = await api.get(`/residents/${id}`);
   ctx.setTitle(residentName(r, { civility: false }));
 
-  const TAB_KEYS = ['synthese', 'chronologie', 'transmissions', 'surveillance', 'soins', 'agenda', 'contentions', 'evaluations', 'plaies', 'evenements', 'fiche'];
+  const TAB_KEYS = ['synthese', 'chronologie', 'transmissions', 'surveillance', 'nutrition', 'soins', 'agenda', 'contentions', 'evaluations', 'plaies', 'evenements', 'fiche'];
   let tab = TAB_KEYS.includes(ctx.query.tab) ? ctx.query.tab : 'synthese';
 
   // État propre à chaque onglet (conservé lors des rafraîchissements)
@@ -182,6 +193,8 @@ export default async function residentPage(ctx) {
       ['chronologie', 'Chronologie'],
       ['transmissions', 'Transmissions'],
       ['surveillance', 'Surveillance'],
+      ['nutrition', 'Nutrition', s.nutrition?.screening === 'criteres_reunis'
+        ? h('span.tab-flag', { attrs: { title: 'Critères de dénutrition réunis' } }, h('span.sr-only', null, ' (critères de dénutrition réunis)')) : null],
       ['soins', 'Soins'],
       ['agenda', 'Rendez-vous', count(s.next_appointments?.length || 0, 'neutral')],
       showRestraintTab() ? ['contentions', 'Contentions', count(s.restraints?.length || 0, s.restraints?.some((x) => urgency(x) >= 3) ? '' : 'neutral')] : null,
@@ -224,6 +237,16 @@ export default async function residentPage(ctx) {
     const scales = await getScales().catch(() => []);
     const left = []; const right = [];
 
+    const n = s.nutrition;
+    if (n && n.screening === 'criteres_reunis') {
+      left.push(h('div.callout.callout-danger', { attrs: { role: 'note' } }, icon('utensils'),
+        h('div.grow', null,
+          h('strong', null, n.severe ? 'Critères de dénutrition réunis, dont un critère de sévérité. ' : 'Critères de dénutrition réunis. '),
+          n.assessment ? `Bilan nutritionnel du ${date(n.assessment.assessed_at)} : ${state.meta.nutrition_conclusions?.[n.assessment.conclusion]?.label.toLowerCase() || n.assessment.conclusion}.`
+            : 'Prévenir l\'infirmier(e) et le médecin pour un bilan nutritionnel.',
+          h('div.mt-s', null, h('button.btn.btn-sm', { onClick: () => goTab('nutrition') }, icon('chart', 'icon-sm'), 'Voir le suivi nutritionnel')))));
+    }
+
     if (s.alerts.length) {
       left.push(card('Alertes en cours', 'bell', h('div.stack', null, s.alerts.map((a) => alertItem(a, { showResident: false, onChange: refreshAll }))),
         { actions: [h('a.btn.btn-sm.btn-ghost', { href: '#/alertes' }, 'Toutes les alertes')] }));
@@ -241,6 +264,9 @@ export default async function residentPage(ctx) {
       tile('Continence', opt('continence', r.continence)),
       tile('Troubles cognitifs', opt('cognitive', r.cognitive), ['moderes', 'severes'].includes(r.cognitive) ? 'warn' : ''),
       tile('Objectif hydrique', `${num(r.hydration_target_ml, 0)} mL / jour`),
+      nutritionTile(s.nutrition),
+      tile('IMC', s.nutrition?.bmi ? `${num(s.nutrition.bmi, 1)} kg/m²` : r.height_cm ? null : 'Taille à renseigner',
+        s.nutrition?.bmi && !s.nutrition.obese && s.nutrition.bmi < (r.age !== null && r.age < 70 ? 18.5 : 22) ? 'danger' : ''),
       tile('Chutes (90 jours)', String(s.falls_90_days), s.falls_90_days >= 2 ? 'danger' : s.falls_90_days ? 'warn' : ''),
       h('div.info-tile.span-all', null, h('div.label', null, 'Appareillages'),
         h('div.value', null, devices.length ? h('div.row.wrap.gap-xs', null, devices.map((d) => badge(d, 'neutral'))) : dash(null))))));
@@ -1111,7 +1137,80 @@ export default async function residentPage(ctx) {
       stopped.length ? card('Contentions arrêtées', 'clock', h('div.stack.gap-s', null, stopped.map((x) => restraintCard(x, { showResident: false, onChange })))) : null);
   }
 
+  // ════════════════════════════════════════════════════════════════════
+  // Nutrition
+  // ════════════════════════════════════════════════════════════════════
+  async function renderNutrition() {
+    const x = await api.get(`/nutrition/resident/${id}`);
+    const w = x.weight;
+    const res = x.resident;
+    const SRC = { toise: 'mesurée', chumlea: 'estimée (talon-genou)', declaree: 'déclarée' };
+    const toneOf = (v, strong) => ({ danger: 'danger', warning: 'warn' }[changeTone(v, strong)] || '');
+    const since = (pctV, ref) => (pctV === null || pctV === undefined ? null : `${signedPct(pctV)}${ref ? ` (${kg(ref.value)} le ${date(ref.date)})` : ''}`);
+    const meals = (avg, nb) => (avg === null ? 'Pas assez de repas tracés' : `${avg} % (${plural(nb, 'repas', 'repas')})`);
+    const bmiLow = x.criteria.phenotypic.find((c) => c.key === 'imc')?.met;
+    const tiles = h('div.info-tiles', null,
+      tile('Dernier poids', w.last ? `${kg(w.last.value)} le ${date(w.last.date)}` : 'Jamais pesé(e)', w.last ? '' : 'warn'),
+      tile('IMC', x.bmi !== null ? `${num(x.bmi, 1)} kg/m²${x.obese ? ' (obésité)' : ''}` : res.height_cm ? null : 'Taille à renseigner',
+        x.criteria.severity.find((c) => c.key === 'imc_severe')?.met ? 'danger' : bmiLow ? 'warn' : ''),
+      tile('Taille', res.height_cm ? `${num(res.height_cm, 0)} cm${SRC[res.height_source] ? ` · ${SRC[res.height_source]}` : ''}` : null),
+      tile('Évolution sur 1 mois', since(w.change1m_pct, w.ref1m), toneOf(w.change1m_pct, 5)),
+      tile('Évolution sur 6 mois', since(w.change6m_pct, w.ref6m), toneOf(w.change6m_pct, 10)),
+      tile('Poids habituel', res.usual_weight_kg ? `${kg(res.usual_weight_kg)}${w.change_usual_pct !== null && w.change_usual_pct !== undefined ? ` · ${signedPct(w.change_usual_pct)}` : ''}` : null,
+        toneOf(w.change_usual_pct, 10)),
+      tile('Repas, 7 derniers jours', meals(x.intake.avg7, x.intake.n7), x.intake.avg7 === null ? '' : x.intake.avg7 <= 50 ? 'danger' : x.intake.avg7 < 75 ? 'warn' : ''),
+      tile('Repas, 14 derniers jours', meals(x.intake.avg14, x.intake.n14), x.intake.avg14 !== null && x.intake.avg14 < 75 ? 'warn' : ''),
+      tile('Pesée', x.weighing.frequency === 'hebdomadaire' ? `Chaque semaine (${x.weighing.reasons.join(', ')})` : 'Chaque mois', x.weighing.due ? 'warn' : ''));
+
+    // Courbe de poids sur 12 mois, avec la zone d'IMC bas
+    const pts = x.history.map((o) => ({ t: Date.parse(o.measured_at), y: o.value, label: date(o.date) }));
+    const bands = [];
+    if (res.height_cm && !x.obese) {
+      const m2 = (res.height_cm / 100) ** 2;
+      bands.push({ to: Math.round((x.senior === false ? 18.5 : 22) * m2 * 10) / 10, cls: 'band-danger' });
+    }
+    const weightChart = lineChart(pts, { unit: 'kg', digits: 1, bands, label: `Courbe de poids sur 12 mois : ${pts.length} pesée(s)` });
+
+    // Repas principaux jour par jour
+    const bars = x.intake_days.map((d) => ({
+      label: String(Number(d.date.slice(8, 10))),
+      value: d.avg ?? 2, // petit repère gris pour un jour sans repas tracé (différent de « rien mangé »)
+      cls: d.avg === null ? 'muted' : d.avg <= 50 ? 'danger' : d.avg < 75 ? 'warning' : 'success',
+      title: d.avg === null ? `${date(d.date)} : aucun repas tracé` : `${date(d.date)} : ${d.avg} % en moyenne (${plural(d.n, 'repas', 'repas')})`,
+    }));
+    const tracked = x.intake_days.filter((d) => d.avg !== null);
+    const intakeChart = tracked.length ? barChart(bars, { max: 100, target: 75, unit: '%', label: `Repas principaux des 14 derniers jours : moyenne ${x.intake.avg14 ?? '—'} %` })
+      : empty('utensils', 'Aucun repas tracé sur 14 jours', 'Le pourcentage consommé à chaque repas se saisit dans Surveillance → Repas.');
+
+    const needsAssessment = x.screening === 'criteres_reunis' && !x.assessment_current;
+    const assessBtn = canAssess() ? h('button.btn.btn-sm', { class: { 'btn-primary': needsAssessment }, onClick: () => openAssessmentForm(x, { onSaved: refreshAll }) },
+      icon('clipboard-check', 'icon-sm'), 'Bilan nutritionnel') : null;
+    const canWeigh = can('observations.write') && res.status === 'present';
+    const badges = screeningBadges(x);
+
+    return h('div.stack', null,
+      badges.length || x.weighing.due ? h('div.row.wrap.gap-xs', null, badges,
+        x.weighing.due ? badge(x.weighing.frequency === 'hebdomadaire' ? 'Pesée de la semaine à faire' : 'Pesée du mois à faire', 'warning', 'scale') : null) : null,
+      card('Poids et apports', 'scale', h('div.stack', null,
+        tiles,
+        canWeigh || (!res.height_cm && can('residents.edit')) ? h('div.weigh-inline', null,
+          canWeigh ? h('div.small.strong', null, 'Nouvelle pesée') : null,
+          h('div.row.wrap.gap-s', null,
+            canWeigh ? weighInput({ resident: res, last: w.last, onSaved: refreshAll }) : null,
+            !res.height_cm && can('residents.edit') ? h('button.btn.btn-ghost', { onClick: () => openResidentForm({ resident: r, onSaved: refreshAll }) }, icon('edit', 'icon-sm'), 'Renseigner la taille') : null)) : null)),
+      h('div.grid-2.charts-grid', null,
+        card('Courbe de poids sur 12 mois', 'chart', h('div', null,
+          weightChart,
+          bands.length && pts.length ? h('div.chart-legend', null, h('span', null, h('span.legend-swatch.band'), `Zone d'IMC < ${x.senior === false ? '18,5' : '22'} kg/m²`)) : null)),
+        card('Repas principaux, 14 derniers jours', 'utensils', h('div', null,
+          intakeChart,
+          tracked.length ? h('div.tiny.muted.mt-s', null, 'Moyenne du petit-déjeuner, du déjeuner et du dîner (% de la portion servie). Pointillés : 75 %. Repère gris : aucun repas tracé ce jour-là.') : null))),
+      card('Critères de dénutrition (HAS 2021)', 'clipboard-check', criteriaPanel(x), { actions: assessBtn ? [assessBtn] : null }),
+      card('Bilans nutritionnels', 'clock', assessmentList(x.assessments)));
+  }
+
   const RENDERERS = {
+    nutrition: renderNutrition,
     synthese: renderSynthese,
     agenda: renderAgenda,
     contentions: renderContentions,
@@ -1135,6 +1234,7 @@ export default async function residentPage(ctx) {
   ctx.on('rt:assessment', (d) => { if (concerns(d)) refreshAll(); });
   ctx.on('rt:appointment', (d) => { if (concerns(d)) refreshAll(); });
   ctx.on('rt:restraint', (d) => { if (concerns(d)) refreshAll(); });
+  ctx.on('rt:nutrition', (d) => { if (concerns(d)) refreshAll(); });
   ctx.on('rt:incident', (d) => { if (concerns(d) || (d && !d.resident_id && ['evenements', 'chronologie'].includes(tab))) refreshAll(); });
   ctx.on('rt:transmission', (d) => {
     if (!['transmissions', 'chronologie'].includes(tab)) return;

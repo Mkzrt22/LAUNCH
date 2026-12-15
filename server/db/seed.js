@@ -9,7 +9,7 @@ import config from '../config.js';
 import { open, close, q, getSettings, setSetting } from './index.js';
 import { hashPassword, generatePassword } from '../lib/auth.js';
 import { evaluateObservation, runPeriodicChecks } from '../lib/alerts.js';
-import { nowIso, localDate, localTime, localToIso, addDays, weekdayIndex, currentShift, currentSlot, careDate } from '../lib/util.js';
+import { nowIso, localDate, localTime, localToIso, addDays, daysBetween, weekdayIndex, currentShift, currentSlot, careDate } from '../lib/util.js';
 import PROTOCOLS from '../data/protocols.js';
 
 export const DEMO_PASSWORD = 'Demo2026!';
@@ -139,6 +139,16 @@ const RESIDENTS = [
   { f: 'Andrée', l: 'Clément', sex: 'F', born: '1929-05-25', room: '216', s: 2, gir: 1, mob: 'alite', tr: 'leve_personne', cont: 'mixte', cog: 'severes', tex: 'lisse', hyd: 'eau_gelifiee', fall: 0, swal: 2, wand: 0, press: 2, dev: ['matelas_air', 'barrieres', 'protections'], diet: 'Hyperprotéiné', all: null, med: 'Grabataire. Prévention escarres renforcée. Hydratation à la cuillère (eau gélifiée).', habits: 'S\'apaise avec la voix et le toucher.', prefs: 'Musique classique douce.', wake: '09:00', bed: '19:30', trust: ['Françoise Clément', 'Fille'], ad: 1 },
   { f: 'Roger', l: 'Fontaine', sex: 'M', born: '1940-07-14', room: '217', s: 2, gir: 2, mob: 'autonome', tr: 'aucune', cont: 'urinaire', cog: 'severes', tex: 'normale', hyd: 'normale', fall: 1, swal: 0, wand: 2, press: 0, dev: ['bracelet', 'protections'], diet: 'Normal', all: null, med: 'Démence fronto-temporale. Désinhibition possible : rester calme, recadrer avec bienveillance.', habits: 'Marche beaucoup. Aime aider à mettre la table.', prefs: 'Pétanque, chansons de Brassens.', wake: '06:30', bed: '21:30', trust: ['Corinne Fontaine', 'Fille'] },
 ];
+
+// Situations nutritionnelles de démonstration : IMC cible, appétit (part des repas consommée), évolution du poids
+const NUTRITION_PROFILES = {
+  Mercier: { bmi: 23.4, weekly: true },                       // perte de poids récente, apports faibles : bilan à faire
+  Lefebvre: { bmi: 20.6, weekly: true, appetite: 0.62, usual: 1.06 }, // dénutrition déjà diagnostiquée, CNO
+  Clément: { bmi: 19.4, appetite: 0.5, decline: 0.085 },      // IMC < 20 : critère de sévérité
+  Fontaine: { bmi: 31.2 },                                    // obésité : l'IMC n'est pas un critère
+  Picard: { noHeight: true },                                 // taille à renseigner
+  Leroy: { noHeight: true },
+};
 
 // ── Génération du plan de soins à partir du profil ───────────────────
 function buildCarePlan(r) {
@@ -354,17 +364,33 @@ export async function seedDemo() {
     };
     const recentObsIds = [];
     for (const r of residents) {
-      const baseWeight = r.sex === 'F' ? between(48, 72) : between(60, 85);
+      const baseWeight = r.sex === 'F' ? between(50, 70) : between(62, 84);
       const baseSys = between(115, 145);
       const isDiab = r.diet === 'Diabétique';
       const losing = r.l === 'Mercier';
-      // Poids hebdomadaire (9 semaines)
-      for (let w = 8; w >= 0; w--) {
-        const date = addDays(today, -w * 7 - (weekdayIndex(today) % 7));
-        let wgt = baseWeight + between(-0.4, 0.4);
-        if (losing) wgt = baseWeight * (1 - (8 - w) * 0.014);
-        const id = obs(r, 'poids', date, '07:45', round(wgt, 1));
-        if (w === 0) recentObsIds.push(id);
+      // Taille et poids habituel : IMC cible, quelques situations typiques pour la démonstration
+      const prof = NUTRITION_PROFILES[r.l] || {};
+      const heightCm = round(Math.sqrt(baseWeight / (prof.bmi || between(22.8, 28.5))) * 100, 0);
+      q.run('UPDATE residents SET height_cm = ?, height_source = ?, usual_weight_kg = ? WHERE id = ?',
+        prof.noHeight ? null : heightCm, prof.noHeight ? null : r.mob === 'alite' ? 'chumlea' : 'toise',
+        prof.usual ? round(baseWeight * prof.usual, 1) : null, r.id);
+      // Pesées : une fois par mois (jour propre à chaque résident) sur 7 mois, chaque semaine si suivi renforcé
+      const weightAt = (daysAgo) => {
+        if (losing) return daysAgo > 63 ? baseWeight * between(0.996, 1.004) : baseWeight * (1 - ((63 - daysAgo) / 7) * 0.0135);
+        if (prof.decline) return baseWeight * (1 + (daysAgo / 182) * prof.decline) + between(-0.2, 0.2);
+        return baseWeight + between(-0.5, 0.5);
+      };
+      const weighDay = String(1 + ((r.id * 7) % 23)).padStart(2, '0');
+      const weighDates = new Set();
+      for (let m = 6; m >= 0; m--) {
+        const [y, mo] = today.split('-').map(Number);
+        weighDates.add(`${new Date(Date.UTC(y, mo - 1 - m, 1)).toISOString().slice(0, 8)}${weighDay}`);
+      }
+      if (prof.weekly || losing) for (let w = 8; w >= 0; w--) weighDates.add(addDays(today, -w * 7 - 1));
+      for (const date of [...weighDates].sort()) {
+        if (date > today) continue;
+        const id = obs(r, 'poids', date, '07:45', round(weightAt(daysBetween(date, today)), 1));
+        if (id && date >= addDays(today, -2)) recentObsIds.push(id);
       }
       // Constantes tous les 3 jours (quotidien pour certains)
       const every = ['Lefebvre', 'Guérin', 'Roussel', 'Clément'].includes(r.l) ? 1 : 3;
@@ -386,7 +412,7 @@ export async function seedDemo() {
         }
       }
       // Repas et hydratation (14 jours)
-      const appetite = losing ? 0.45 : r.cog === 'severes' ? 0.7 : 0.85;
+      const appetite = prof.appetite ?? (losing ? 0.45 : r.cog === 'severes' ? 0.85 : 0.92);
       const tracked = r.mob === 'alite' || r.swal >= 1 || r.cog === 'severes' || losing || r.diet === 'Enrichi';
       for (let d = 14; d >= 0; d--) {
         const date = addDays(today, -d);
@@ -501,6 +527,23 @@ export async function seedDemo() {
     assess(R('Robin'), 'algoplus', { visage: 0, regard: 0, plaintes: 1, corps: 0, comportements: 0 }, 1, 'Douleur peu probable (score < 2)', 'absence', 1, byName['i.roux']);
     assess(R('Mercier'), 'mnasf', { appetit: 1, poids: 0, motricite: 1, stress: 2, neuro: 1, imc: 1 }, 6, 'Dénutrition probable (0–7)', 'denutrition', 7, byName['demo.ide']);
     assess(R('Blanc'), 'norton', { etat_general: 3, etat_mental: 2, activite: 2, mobilite: 2, incontinence: 1 }, 10, "Risque élevé d'escarre (≤ 12)", 'eleve', 30, byName['c.girard']);
+
+    // ── Bilans nutritionnels (critères HAS 2021) ─────────────────────
+    const nutri = (r, daysAgo, data, author) => q.insert('nutrition_assessments', {
+      resident_id: r.id, assessed_at: addDays(today, -daysAgo), grip_kg: null, chair_stand_s: null, calf_cm: null,
+      sarcopenia: null, malabsorption: null, pathology: null, pathology_note: null, albumin_g_l: null, doctor: null, note: null,
+      ...data, measures: JSON.stringify(data.measures || []), created_by: author.id, created_at: localToIso(addDays(today, -daysAgo), '14:30'),
+    });
+    const doctorName = (r) => q.get('SELECT doctor_name FROM residents WHERE id = ?', r.id).doctor_name;
+    nutri(R('Lefebvre'), 45, {
+      calf_cm: 28.5, malabsorption: 0, pathology: 1, pathology_note: 'Escarre du talon droit (stade 2)', albumin_g_l: 31.5,
+      conclusion: 'denutrition', measures: ['enrichissement', 'cno', 'collations', 'suivi_apports', 'pesee_hebdo', 'dieteticien'],
+      doctor: doctorName(R('Lefebvre')), note: 'CNO à 10 h et 16 h, enrichissement des purées. Réévaluation dans un mois avec la diététicienne.',
+    }, byName['demo.ide']);
+    nutri(R('Robin'), 95, {
+      calf_cm: 32, malabsorption: 0, pathology: 0, conclusion: 'non_denutri', measures: ['suivi_apports'],
+      note: 'Poids stable, apports satisfaisants avec la texture mixée.',
+    }, byName['c.girard']);
 
     // ── Planning (mois en cours et suivant) ─────────────────────────
     const start = addDays(today.slice(0, 8) + '01', -weekdayIndex(today.slice(0, 8) + '01')); // lundi précédant le 1er du mois

@@ -76,6 +76,7 @@ const ENTITIES = {
   push: 'Notifications (appareil)',
   restraint: 'Contention',
   calendar: 'Lien d\'agenda personnel',
+  nutrition_assessment: 'Bilan nutritionnel',
 };
 
 const DETAIL_KEYS = {

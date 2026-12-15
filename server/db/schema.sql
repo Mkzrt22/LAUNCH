@@ -89,6 +89,9 @@ CREATE TABLE IF NOT EXISTS residents (
   wandering_risk           INTEGER NOT NULL DEFAULT 0,  -- risque de fugue / déambulation
   pressure_risk            INTEGER NOT NULL DEFAULT 0,  -- risque d'escarre
   hydration_target_ml      INTEGER NOT NULL DEFAULT 1500,
+  height_cm                REAL,       -- taille (IMC)
+  height_source            TEXT,       -- toise, chumlea, declaree
+  usual_weight_kg          REAL,       -- poids habituel avant la maladie / à l'entrée
   devices                  TEXT NOT NULL DEFAULT '[]',  -- JSON : lunettes, appareils auditifs, prothèses…
   -- Vie quotidienne
   habits                   TEXT,
@@ -539,3 +542,25 @@ CREATE TABLE IF NOT EXISTS calendar_tokens (
   created_at   TEXT NOT NULL,
   last_used_at TEXT
 );
+
+-- Bilans nutritionnels (HAS 2021) : critères cliniques non calculables automatiquement et conclusion
+CREATE TABLE IF NOT EXISTS nutrition_assessments (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  resident_id    INTEGER NOT NULL REFERENCES residents(id) ON DELETE CASCADE,
+  assessed_at    TEXT NOT NULL,           -- jour local du bilan
+  grip_kg        REAL,                    -- force de préhension (dynamomètre)
+  chair_stand_s  REAL,                    -- 5 levers de chaise, en secondes
+  calf_cm        REAL,                    -- tour de mollet
+  sarcopenia     INTEGER,                 -- sarcopénie confirmée : 1, 0 ou NULL (non évaluée)
+  malabsorption  INTEGER,                 -- absorption réduite (malabsorption / maldigestion)
+  pathology      INTEGER,                 -- situation pathologique : aiguë, chronique ou maligne évolutive
+  pathology_note TEXT,
+  albumin_g_l    REAL,                    -- albuminémie (immunonéphélémétrie ou immunoturbidimétrie)
+  conclusion     TEXT NOT NULL CHECK (conclusion IN ('non_denutri','denutrition','denutrition_severe')),
+  measures       TEXT NOT NULL DEFAULT '[]',  -- JSON : mesures mises en place
+  doctor         TEXT,                    -- médecin ayant posé ou confirmé le diagnostic
+  note           TEXT,
+  created_by     INTEGER REFERENCES users(id),
+  created_at     TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_nutrition_assessments_resident ON nutrition_assessments(resident_id, assessed_at);

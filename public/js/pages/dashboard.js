@@ -211,12 +211,14 @@ export default async function dashboard(ctx) {
               d.badges.protocols ? h('a', { href: '#/protocoles' }, `${d.badges.protocols} protocole(s) à lire ou relire`) : h('span.muted', null, 'Tous les protocoles sont lus.'),
               d.badges.swaps ? h('a', { href: '#/planning?tab=echanges' }, `${d.badges.swaps} demande(s) d'échange de poste en attente`) : null,
               d.badges.incidents ? h('a', { href: '#/evenements' }, `${d.badges.incidents} déclaration(s) d'événement à analyser`) : null,
+              d.nutrition?.due ? h('a', { href: '#/nutrition' }, `${d.nutrition.due} pesée(s) à faire (${d.nutrition.weighed}/${d.nutrition.residents} résidents pesés ce mois-ci)`) : null,
+              d.badges.nutrition ? h('a', { href: '#/nutrition?vue=reperage' }, `${d.badges.nutrition} résident(s) avec critères de dénutrition : bilan nutritionnel à réaliser`) : null,
               h('a', { href: '#/imprimer/releve' }, icon('printer', 'icon-sm'), ' Imprimer la fiche de relève'))))));
   }
 
   ctx.setTitle('Accueil');
   ctx.on('sector', load);
-  for (const ev of ['rt:alert', 'rt:transmission', 'rt:care', 'rt:announcement', 'rt:schedule', 'rt:appointment', 'rt:restraint']) ctx.on(ev, debounceLoad());
+  for (const ev of ['rt:alert', 'rt:transmission', 'rt:care', 'rt:announcement', 'rt:schedule', 'rt:appointment', 'rt:restraint', 'rt:nutrition']) ctx.on(ev, debounceLoad());
   function debounceLoad() {
     let t;
     return () => { clearTimeout(t); t = setTimeout(load, 600); };

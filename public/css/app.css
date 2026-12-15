@@ -353,7 +353,7 @@ hr, .divider { border: 0; border-top: 1px solid var(--border); margin: 1rem 0; }
 .filters .grow { flex: 1; min-width: 200px; }
 
 /* ── Onglets ───────────────────────────────────────────────────────── */
-.tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--border); margin-bottom: 1rem; overflow-x: auto; scrollbar-width: none; }
+.tabs { position: relative; display: flex; gap: 0.25rem; border-bottom: 1px solid var(--border); margin-bottom: 1rem; overflow-x: auto; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
 .tab { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.7rem 0.9rem; min-height: var(--tap); border: 0; border-bottom: 3px solid transparent; background: none; color: var(--text-2); font-weight: 580; cursor: pointer; white-space: nowrap; margin-bottom: -1px; }
 .tab:hover { color: var(--text); text-decoration: none; }

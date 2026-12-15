@@ -7,6 +7,7 @@ import { SLOTS } from '../lib/catalog.js';
 import { AUTHOR_SQL } from '../lib/helpers.js';
 import { appointmentsBetween } from '../lib/agenda.js';
 import { listRestraints, restraintPeriodSummary } from '../lib/restraints.js';
+import { nutritionOverview } from '../lib/nutrition.js';
 
 const router = Router();
 
@@ -42,7 +43,11 @@ function badges(user) {
   const restraints = can(user, 'restraints.check')
     ? listRestraints().filter((r) => (r.applied && (r.overdue_minutes > 0 || r.release_overdue_minutes > 0)) || r.expired).length
     : 0;
-  return { transmissions, alerts, critical_alerts: critical, announcements, messages, swaps, protocols, incidents, restraints };
+  // Dénutrition : critères HAS réunis sans bilan nutritionnel récent (infirmier(e)s et encadrement)
+  const nutrition = can(user, 'nutrition.assess')
+    ? nutritionOverview().residents.filter((x) => x.resident.status === 'present' && x.screening === 'criteres_reunis' && !x.assessment_current).length
+    : 0;
+  return { transmissions, alerts, critical_alerts: critical, announcements, messages, swaps, protocols, incidents, restraints, nutrition };
 }
 
 router.get('/badges', (req, res) => res.json(badges(req.user)));
@@ -142,6 +147,10 @@ router.get('/dashboard', (req, res) => {
       tomorrow_fasting: agendaTomorrow.filter((a) => 'a_jeun' in a.prep),
     },
     restraints: listRestraints({ sector }),
+    nutrition: (() => {
+      const n = nutritionOverview({ sector });
+      return { residents: n.kpis.residents, weighed: n.kpis.weighed_this_month, due: n.kpis.due, criteria: n.kpis.criteria };
+    })(),
     current_shift: currentShift(settings),
     current_slot: currentSlot(settings),
     my_shift: myShift || null,

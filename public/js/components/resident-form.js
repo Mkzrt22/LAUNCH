@@ -6,7 +6,7 @@ import { h, icon } from '../core/dom.js';
 import { state, can } from '../core/store.js';
 import { api } from '../core/api.js';
 import { modal, field, select, segmented, checkbox, switchInput, withLoading, ok, toast } from '../core/ui.js';
-import { residentName, today } from '../core/format.js';
+import { residentName, today, age as ageOf, num } from '../core/format.js';
 import { invalidateResidents } from './residents-cache.js';
 
 const LIFE_FIELDS = ['habits', 'preferences', 'wake_time', 'bed_time', 'devices'];
@@ -50,6 +50,9 @@ function sections() {
       { key: 'hydration_target_ml', label: 'Objectif hydrique (mL / jour)', type: 'number', min: 500, max: 3000, step: 50, default: 1500 },
       { key: 'texture', label: 'Texture des repas', type: 'select', options: opts('texture'), default: 'normale' },
       { key: 'hydration_texture', label: 'Texture des liquides', type: 'select', options: opts('hydration_texture'), default: 'normale' },
+      { key: 'height_cm', label: 'Taille (cm)', type: 'height', hint: 'Sert au calcul de l\'IMC (repérage de la dénutrition).' },
+      { key: 'height_source', label: 'Mesure de la taille', type: 'select', options: state.meta?.height_sources || {}, placeholder: '— Non précisée —' },
+      { key: 'usual_weight_kg', label: 'Poids habituel (kg)', type: 'number', decimal: true, min: 20, max: 250, step: 0.1, hint: 'Avant l\'entrée ou avant la maladie : sert à mesurer la perte de poids.' },
     ]],
     ['Vie quotidienne', 'smile', [
       { key: 'wake_time', label: 'Heure de lever habituelle', type: 'time' },
@@ -90,8 +93,25 @@ function control(def, value) {
       return { el, input: el, get: () => el.value || null };
     }
     case 'number': {
-      const el = h('input.input', { type: 'number', inputMode: 'numeric', value: v ?? '', min: def.min, max: def.max, step: def.step || 1 });
-      return { el, input: el, get: () => (el.value === '' ? null : Number(el.value)) };
+      // Décimales : champ texte + clavier décimal, pour accepter la virgule sur tous les navigateurs
+      const el = def.decimal
+        ? h('input.input', { type: 'text', inputMode: 'decimal', autocomplete: 'off', value: v ?? '' })
+        : h('input.input', { type: 'number', inputMode: 'numeric', value: v ?? '', min: def.min, max: def.max, step: def.step || 1 });
+      return { el, input: el, get: () => decimal(el.value) };
+    }
+    case 'height': {
+      // Taille mesurée, ou estimée par la hauteur talon-genou (formule de Chumlea reprise par la HAS)
+      const input = h('input.input', { type: 'text', inputMode: 'decimal', autocomplete: 'off', value: v ?? '' });
+      const knee = h('input.input.knee-input', { type: 'text', inputMode: 'decimal', autocomplete: 'off', placeholder: 'cm', attrs: { 'aria-label': 'Hauteur talon-genou en centimètres' } });
+      const calc = h('button.btn.btn-sm', { type: 'button' }, 'Estimer la taille');
+      const out = h('div.small', { attrs: { 'aria-live': 'polite' } });
+      const details = h('details.chumlea', null,
+        h('summary.small', null, 'Le résident ne tient pas debout ? Estimer la taille'),
+        h('div.stack.gap-xs.mt-s', null,
+          h('div.small.muted', null, 'Hauteur talon-genou : résident allongé sur le dos, genou et cheville pliés à angle droit ; mesurer de la plante du pied jusqu\'au-dessus du genou.'),
+          h('div.row.gap-s', null, knee, calc),
+          out));
+      return { el: h('div.stack.gap-xs', null, input, details), input, labelFor: input, knee, calc, out, get: () => decimal(input.value) };
     }
     case 'select': {
       const el = select(def.options, v ?? '', def.placeholder !== undefined ? { placeholder: def.placeholder } : {});
@@ -120,6 +140,13 @@ function control(def, value) {
   }
 }
 
+/** Nombre saisi avec virgule ou point ; null si vide, NaN si invalide */
+function decimal(value) {
+  const raw = String(value ?? '').replace(/\s/g, '').replace(',', '.');
+  if (raw === '') return null;
+  return /^\d+(\.\d+)?$/.test(raw) ? Number(raw) : NaN;
+}
+
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /**
@@ -139,10 +166,31 @@ export async function openResidentForm({ resident = null, onSaved } = {}) {
     for (const def of visible) {
       const c = control(def, resident ? resident[def.key] : undefined);
       controls.set(def.key, { def, ...c });
+      if (c.labelFor && !c.labelFor.id) c.labelFor.id = `f${Math.random().toString(36).slice(2, 9)}`;
       const wrapped = c.input && c.input === c.el ? field(def.label, c.el, { required: def.required, hint: def.hint, cls: def.span ? 'span-2' : '' })
-        : h(`div.field${def.span ? '.span-2' : ''}`, null, h('label', null, def.label), c.el, def.hint ? h('div.hint', null, def.hint) : null);
+        : h(`div.field${def.span ? '.span-2' : ''}`, null, h('label', c.labelFor ? { htmlFor: c.labelFor.id } : null, def.label), c.el, def.hint ? h('div.hint', null, def.hint) : null);
       blocks.push(wrapped);
     }
+  }
+
+  // Estimation de la taille (Chumlea) : utilise le sexe et la date de naissance saisis dans le formulaire
+  const hc = controls.get('height_cm');
+  if (hc?.calc) {
+    hc.calc.addEventListener('click', () => {
+      const sex = controls.get('sex')?.get();
+      const birth = controls.get('birth_date')?.get();
+      const years = birth ? ageOf(birth) : null;
+      const kneeCm = decimal(hc.knee.value);
+      const say = (msg, bad = false) => { hc.out.textContent = msg; hc.out.classList.toggle('text-danger', bad); };
+      if (!sex) return say('Renseignez d\'abord le sexe du résident (section Identité).', true);
+      if (!years) return say('Renseignez d\'abord la date de naissance (section Identité).', true);
+      if (!(kneeCm >= 30 && kneeCm <= 70)) { hc.knee.focus(); return say('Saisissez une hauteur talon-genou entre 30 et 70 cm.', true); }
+      const est = Math.round((sex === 'F' ? 84.88 - 0.24 * years + 1.83 * kneeCm : 64.19 - 0.04 * years + 2.03 * kneeCm) * 10) / 10;
+      hc.input.value = String(est);
+      const src = controls.get('height_source');
+      if (src?.input) src.input.value = 'chumlea';
+      return say(`Taille estimée : ${num(est, 1)} cm (${sex === 'F' ? 'femme' : 'homme'} de ${years} ans). Elle sera enregistrée avec le dossier.`);
+    });
   }
 
   const intro = !fullAccess
@@ -185,6 +233,9 @@ export async function openResidentForm({ resident = null, onSaved } = {}) {
         return showError('L\'objectif hydrique doit être compris entre 500 et 3000 mL.', 'hydration_target_ml');
       }
       if (data.hydration_target_ml === null) data.hydration_target_ml = 1500;
+      if (data.height_cm !== null && !(data.height_cm >= 100 && data.height_cm <= 220)) return showError('La taille doit être comprise entre 100 et 220 cm.', 'height_cm');
+      if (data.usual_weight_kg !== null && !(data.usual_weight_kg >= 20 && data.usual_weight_kg <= 250)) return showError('Le poids habituel doit être compris entre 20 et 250 kg.', 'usual_weight_kg');
+      if (data.height_cm === null) data.height_source = null;
     }
 
     let body = data;

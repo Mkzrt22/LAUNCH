@@ -22,6 +22,7 @@ router.route('/agenda', P('agenda'), { title: 'Agenda' });
 router.route('/contentions', P('restraints'), { title: 'Contentions' });
 router.route('/transmissions', P('transmissions'), { title: 'Transmissions' });
 router.route('/surveillance', P('surveillance'), { title: 'Surveillance' });
+router.route('/nutrition', P('nutrition'), { title: 'Nutrition' });
 router.route('/alertes', P('alerts'), { title: 'Alertes' });
 router.route('/evenements', P('incidents'), { title: 'Événements indésirables' });
 router.route('/planning', P('planning'), { title: 'Planning' });
@@ -51,6 +52,7 @@ const NAV = [
   { href: '#/contentions', label: 'Contentions', icon: 'link', match: /^\/contentions/, badge: 'restraints' },
   { href: '#/transmissions', label: 'Transmissions', icon: 'file-text', match: /^\/transmissions/, badge: 'transmissions' },
   { href: '#/surveillance', label: 'Surveillance', icon: 'activity', match: /^\/surveillance/ },
+  { href: '#/nutrition', label: 'Nutrition', icon: 'utensils', match: /^\/nutrition/, badge: 'nutrition' },
   { href: '#/alertes', label: 'Alertes', icon: 'bell', match: /^\/alertes/, badge: 'alerts' },
   { href: '#/evenements', label: 'Événements indésirables', icon: 'flag', match: /^\/evenements/, badge: 'incidents' },
   { section: 'Équipe' },

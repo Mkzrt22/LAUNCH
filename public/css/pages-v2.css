@@ -201,3 +201,59 @@
 .ical-landing h1 { font-size: 1.3rem; margin: 0; }
 .ical-landing .ical-logo { border-radius: 14px; }
 .ical-landing .btn-block { justify-content: center; }
+
+/* ── Nutrition : pesées, repérage de la dénutrition ── */
+.weigh-head { display: grid; gap: 0.6rem; }
+.weigh-head .progress { margin-top: 0.4rem; }
+.weigh-tips summary, .nutri-details summary, .chumlea summary { cursor: pointer; font-weight: 600; min-height: var(--tap); display: flex; align-items: center; gap: 0.4rem; }
+.weigh-tips ul { margin: 0.25rem 0 0.25rem 1.2rem; padding: 0; display: grid; gap: 0.25rem; }
+.weigh-tips summary::after, .nutri-details summary::after, .chumlea summary::after { content: ''; flex: none; width: 0.45em; height: 0.45em; margin: 0 0.35rem 0.2rem auto; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform 0.15s; }
+.weigh-tips[open] summary::after, .nutri-details[open] summary::after, .chumlea[open] summary::after { transform: rotate(-135deg); margin-bottom: -0.2rem; }
+.weigh-list { list-style: none; margin: 0; padding: 0; }
+.weigh-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.5rem 0.85rem; padding: 0.7rem 1rem; border-bottom: 1px solid var(--border); }
+.weigh-row:last-child { border-bottom: 0; }
+.weigh-who { display: grid; gap: 0.2rem; min-width: 0; }
+.weigh-change.danger { color: var(--danger); font-weight: 650; }
+.weigh-change.warning { color: var(--warning); font-weight: 650; }
+.weigh-form { display: flex; gap: 0.4rem; align-items: center; }
+.weigh-form .weigh-value { width: 6.5rem; text-align: right; font-variant-numeric: tabular-nums; }
+.weigh-inline { display: grid; gap: 0.35rem; padding-top: 0.25rem; border-top: 1px dashed var(--border); }
+.weigh-inline .weigh-form { padding-top: 0.25rem; }
+.weigh-head > .row > .grow { flex: 1 1 18rem; }
+@media (max-width: 640px) {
+  .weigh-row { grid-template-columns: auto minmax(0, 1fr); padding: 0.7rem 0.85rem; }
+  .weigh-row .weigh-form { grid-column: 1 / -1; }
+  .weigh-row .weigh-form .weigh-value { flex: 1 1 auto; width: auto; min-width: 0; }
+}
+.nutri-card { border-left: 4px solid var(--border-strong); }
+.nutri-name { font-size: 1rem; margin: 0; }
+.nutri-card.alert { border-left-color: var(--danger); }
+.nutri-card.watch { border-left-color: var(--warning); }
+.nutri-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0.4rem; margin: 0; }
+.nutri-facts > div { background: var(--surface-2); border-radius: var(--radius-sm); padding: 0.4rem 0.6rem; }
+.nutri-facts dt { font-size: 0.72rem; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.03em; }
+.nutri-facts dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+.nutri-fact-sub { display: block; font-size: 0.75rem; font-weight: 500; color: var(--text-3); }
+.nutri-facts dd.danger { color: var(--danger); }
+.nutri-facts dd.warning { color: var(--warning); }
+.criteria { display: grid; gap: 0.75rem; }
+.criteria-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
+@media (max-width: 860px) { .criteria-grid { grid-template-columns: 1fr; } }
+.criteria-col { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.6rem 0.7rem; }
+.criteria-title { font-size: 0.9rem; margin: 0 0 0.4rem; }
+.criteria-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.criterion { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem; align-items: start; }
+.criterion-icon { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--surface-3); color: var(--text-3); }
+.criterion.met .criterion-icon { background: var(--danger-bg); color: var(--danger); }
+.criterion.ok .criterion-icon { background: var(--success-bg); color: var(--success); }
+.criterion-label { font-weight: 620; }
+.criterion.met .criterion-label { color: var(--danger); }
+.nutri-assessments { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.nutri-assessments li { padding-bottom: 0.75rem; border-bottom: 1px solid var(--border); }
+.nutri-assessments li:last-child { padding-bottom: 0; border-bottom: 0; }
+.nutri-table td { vertical-align: top; font-size: 0.9rem; min-width: 12rem; }
+/* .tabs est en position relative : le texte « sr-only » d'un onglet reste dans la zone défilante (sinon la page déborde sur mobile) */
+.tab-flag { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--danger); }
+.legend-swatch.band { height: 10px; background: var(--danger); opacity: 0.18; }
+.chumlea { border-radius: var(--radius-sm); }
+.chumlea .knee-input { width: 7rem; }
