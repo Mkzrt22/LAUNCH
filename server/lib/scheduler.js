@@ -1,11 +1,14 @@
-// Tâches à la minute : rappels de l'agenda (départs, résidents à jeun) et surveillance des contentions.
+// Tâches à la minute : rappels de l'agenda (départs, résidents à jeun), surveillance des contentions
+// et rappel de fin de poste.
 // Les contrôles plus lourds (alertes de suivi) restent dans runPeriodicChecks (toutes les 30 min).
 import { agendaReminders } from './agenda.js';
 import { restraintReminders } from './restraints.js';
+import { endOfShiftReminders } from './endshift.js';
 
 const jobs = [
   ['agenda', agendaReminders],
   ['contentions', restraintReminders],
+  ['fin de poste', endOfShiftReminders],
 ];
 
 /** Exécute toutes les tâches ; une tâche en échec n'empêche pas les suivantes. */

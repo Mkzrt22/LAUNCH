@@ -2,12 +2,14 @@
 import { Router } from 'express';
 import { q, getSettings } from '../db/index.js';
 import { requirePerm, can } from '../lib/auth.js';
-import { localDate, addDays, weekdayIndex, currentShift, currentSlot, careDate, localToIso } from '../lib/util.js';
+import { localDate, addDays, weekdayIndex, currentShift, currentSlot, careDate, localToIso, HttpError } from '../lib/util.js';
 import { SLOTS } from '../lib/catalog.js';
 import { AUTHOR_SQL } from '../lib/helpers.js';
 import { appointmentsBetween } from '../lib/agenda.js';
 import { listRestraints, restraintPeriodSummary } from '../lib/restraints.js';
 import { nutritionOverview } from '../lib/nutrition.js';
+import { endOfShift, shiftOf, workShifts } from '../lib/endshift.js';
+import { idParam } from '../lib/validate.js';
 
 const router = Router();
 
@@ -51,6 +53,14 @@ function badges(user) {
 }
 
 router.get('/badges', (req, res) => res.json(badges(req.user)));
+
+/** Check-list « avant de partir » : ce qu'il reste à faire ou à vérifier sur le poste en cours */
+router.get('/end-of-shift', (req, res) => {
+  const sector = req.query.sector ? idParam(req.query.sector) : null;
+  const code = typeof req.query.shift === 'string' && req.query.shift ? req.query.shift : null;
+  if (code && !workShifts().some((s) => s.code === code)) throw new HttpError(400, 'Poste inconnu');
+  res.json(endOfShift(req.user, { sector, shiftCode: code }));
+});
 
 router.get('/dashboard', (req, res) => {
   const settings = getSettings();
@@ -152,6 +162,7 @@ router.get('/dashboard', (req, res) => {
       return { residents: n.kpis.residents, weighed: n.kpis.weighed_this_month, due: n.kpis.due, criteria: n.kpis.criteria };
     })(),
     current_shift: currentShift(settings),
+    shift: shiftOf(req.user.id, new Date(), settings),
     current_slot: currentSlot(settings),
     my_shift: myShift || null,
     next_shifts: nextShifts,

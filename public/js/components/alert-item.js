@@ -16,9 +16,10 @@ export function alertItem(a, { onChange, showResident = true } = {}) {
     try { await api.post(`/alerts/${a.id}/resolve`, { note: note || null }); ok('Alerte résolue.'); onChange?.(); } catch (e) { fail(e); }
   };
   return h(`div.card.${tone || 'card-flat'}`, { style: { padding: '0.85rem 1rem' } },
-    h('div.row.top.gap-s', null,
+    // Sur écran étroit, les boutons passent sous le texte au lieu de le recouvrir
+    h('div.row.top.gap-s.wrap', null,
       icon(a.level === 'info' ? 'info' : 'alert', a.level === 'critique' ? 'text-danger' : a.level === 'attention' ? 'text-warning' : 'text-info'),
-      h('div', { style: { flex: 1, minWidth: 0 } },
+      h('div', { style: { flex: '1 1 13rem', minWidth: 0 } },
         h('div.row.wrap.gap-s', null,
           h('strong', null, a.title),
           levelBadge(a.level),
@@ -32,7 +33,7 @@ export function alertItem(a, { onChange, showResident = true } = {}) {
           a.ack_by_name ? ` · vue par ${a.ack_by_name}` : '',
           a.resolved_by_name ? ` · résolue par ${a.resolved_by_name}` : ''),
         a.note ? h('div.small.mt-s', null, icon('check', 'icon-sm'), ' ', a.note) : null),
-      a.status !== 'resolue' ? h('div.row.gap-s.wrap', { style: { justifyContent: 'flex-end' } },
+      a.status !== 'resolue' ? h('div.row.gap-s.wrap', { style: { justifyContent: 'flex-end', marginLeft: 'auto' } },
         a.status === 'active' ? h('button.btn.btn-sm', { onClick: (e) => ack(e.currentTarget) }, icon('eye', 'icon-sm'), 'Vu') : null,
         can('alerts.resolve') ? h('button.btn.btn-sm.btn-success', { onClick: resolve }, icon('check', 'icon-sm'), 'Résoudre') : null) : null));
 }

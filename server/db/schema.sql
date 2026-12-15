@@ -544,6 +544,15 @@ CREATE TABLE IF NOT EXISTS calendar_tokens (
 );
 
 -- Bilans nutritionnels (HAS 2021) : critères cliniques non calculables automatiquement et conclusion
+-- Rappels « fin de poste » déjà envoyés (un par agent et par poste)
+CREATE TABLE IF NOT EXISTS shift_reminders (
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  date       TEXT NOT NULL,              -- jour de début du poste
+  shift_code TEXT NOT NULL,
+  sent_at    TEXT NOT NULL,
+  PRIMARY KEY (user_id, date, shift_code)
+);
+
 CREATE TABLE IF NOT EXISTS nutrition_assessments (
   id             INTEGER PRIMARY KEY AUTOINCREMENT,
   resident_id    INTEGER NOT NULL REFERENCES residents(id) ON DELETE CASCADE,

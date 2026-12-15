@@ -85,6 +85,17 @@ export default async function dashboard(ctx) {
 
       banner,
 
+      // Fin de poste proche (45 min avant) ou terminée depuis moins de 2 h : poste du planning,
+      // ou horaires de l'établissement pour les soignants sans planning
+      d.shift && d.shift.minutes_left <= 45 && d.shift.minutes_left >= -120
+        && (d.shift.scheduled || ['aide_soignant', 'infirmier'].includes(state.user?.role)) ? h('a.card.mb-m.eos-banner', { href: '#/fin-de-poste' },
+        h('div.card-body.row.gap-m', null,
+          icon('clipboard-check', 'icon-lg'),
+          h('div.grow', null,
+            h('div.strong', null, d.shift.minutes_left > 0 ? `Votre poste se termine dans ${d.shift.minutes_left} min` : 'Votre poste est terminé'),
+            h('div.small', null, 'Avant de partir : soins à valider, alertes, saisies en attente… la check-list fait le point.')),
+          h('span.btn.btn-primary', null, 'Avant de partir', icon('chevron-right', 'icon-sm')))) : null,
+
       // Mon poste
       h('div.card.mb-m.my-shift-card', null,
         h('div.card-body.row.wrap.gap-m', null,
@@ -213,6 +224,7 @@ export default async function dashboard(ctx) {
               d.badges.incidents ? h('a', { href: '#/evenements' }, `${d.badges.incidents} déclaration(s) d'événement à analyser`) : null,
               d.nutrition?.due ? h('a', { href: '#/nutrition' }, `${d.nutrition.due} pesée(s) à faire (${d.nutrition.weighed}/${d.nutrition.residents} résidents pesés ce mois-ci)`) : null,
               d.badges.nutrition ? h('a', { href: '#/nutrition?vue=reperage' }, `${d.badges.nutrition} résident(s) avec critères de dénutrition : bilan nutritionnel à réaliser`) : null,
+              h('a', { href: '#/fin-de-poste' }, icon('check-circle', 'icon-sm'), ' Check-list de fin de poste'),
               h('a', { href: '#/imprimer/releve' }, icon('printer', 'icon-sm'), ' Imprimer la fiche de relève'))))));
   }
 

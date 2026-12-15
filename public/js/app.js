@@ -23,6 +23,7 @@ router.route('/contentions', P('restraints'), { title: 'Contentions' });
 router.route('/transmissions', P('transmissions'), { title: 'Transmissions' });
 router.route('/surveillance', P('surveillance'), { title: 'Surveillance' });
 router.route('/nutrition', P('nutrition'), { title: 'Nutrition' });
+router.route('/fin-de-poste', P('end-of-shift'), { title: 'Avant de partir' });
 router.route('/alertes', P('alerts'), { title: 'Alertes' });
 router.route('/evenements', P('incidents'), { title: 'Événements indésirables' });
 router.route('/planning', P('planning'), { title: 'Planning' });

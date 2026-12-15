@@ -19,6 +19,7 @@ export const NOTIFY_CATEGORIES = {
   swap: { label: 'Échanges de postes', hint: 'Demandes, réponses et validations' },
   schedule: { label: 'Modifications de mon planning' },
   reminder: { label: 'Rappels de soins', hint: 'Départs en rendez-vous, résidents à jeun, surveillances de contention', clinical: true },
+  end_of_shift: { label: 'Fin de poste', hint: '30 min avant la fin de votre poste, s\'il reste des soins à valider ou des points à vérifier', clinical: true },
 };
 
 /** Préférences par défaut selon le rôle. */
@@ -33,6 +34,7 @@ export function defaultNotifyPrefs(role) {
       swap: true,
       schedule: true,
       reminder: clinical,
+      end_of_shift: clinical,
     },
     on_duty_only: clinical,
   };
