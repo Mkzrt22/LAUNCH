@@ -30,7 +30,7 @@ button.my-shift:active { transform: scale(0.98); }
 button.my-shift:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
 .my-shift .code { font-size: 1.25rem; font-weight: 800; line-height: 1.1; }
 .my-shift .s { font-size: 0.82rem; }
-.my-shift .hrs, .my-shift .note { opacity: 0.92; }
+.my-shift .hrs, .my-shift .note { opacity: 1; }
 .my-shift.no-shift { background: var(--surface-2); color: var(--text-3); border: 1px dashed var(--border); }
 .my-shift.pad { visibility: hidden; }
 .my-shift.today { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--text); }
@@ -180,7 +180,7 @@ button.shift-cell:focus-visible { outline: 3px solid var(--text); outline-offset
 
 /* ── Adaptation mobile / tablette ─────────────────────────────────── */
 @media (max-width: 900px) {
-  .messages-page .page-header { display: none; }
+  .messages-page .page-header { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
   .messages-page .chat-layout { height: calc(100dvh - var(--topbar-h) - var(--bottomnav-h) - 6.5rem); min-height: 380px; }
   .proto-edit-grid { grid-template-columns: 1fr; }
   .proto-preview { min-height: 160px; }

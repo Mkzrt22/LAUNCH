@@ -33,6 +33,8 @@ const targets = [
   ['icon-512.png', svg, 512],
   ['icon-maskable-512.png', maskable, 512],
   ['apple-touch-icon.png', maskable, 180],
+  // Badge monochrome affiché dans la barre d'état Android à côté des notifications
+  ['badge-96.png', fs.readFileSync(path.join(iconsDir, 'badge.svg'), 'utf8'), 96],
 ];
 
 const browser = await chromium.launch();

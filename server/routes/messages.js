@@ -7,6 +7,7 @@ import { broadcast } from '../lib/events.js';
 import { validate, idParam } from '../lib/validate.js';
 import { HttpError, nowIso, localDate } from '../lib/util.js';
 import { AUTHOR_SQL } from '../lib/helpers.js';
+import { notify, showDetails } from '../lib/notify.js';
 
 const router = Router();
 
@@ -39,6 +40,12 @@ router.post('/announcements', requirePerm('announcements.write'), (req, res) => 
   q.run('INSERT INTO announcement_reads (announcement_id, user_id, read_at) VALUES (?, ?, ?)', id, req.user.id, nowIso());
   audit(req, 'create', 'announcement', id);
   broadcast('announcement', { id, priority: body.priority });
+  notify(q.all('SELECT id FROM users WHERE active = 1 AND id != ?', req.user.id).map((u) => u.id), 'announcement', {
+    title: body.priority === 'importante' ? 'Annonce importante' : 'Nouvelle annonce',
+    body: showDetails() ? body.title : 'Ouvrez AideSoin pour la lire.',
+    url: '/#/messages?tab=annonces',
+    tag: `announcement-${id}`,
+  }, { urgency: body.priority === 'importante' ? 'high' : 'normal', ttl: 48 * 3600 });
   res.status(201).json(q.get('SELECT * FROM announcements WHERE id = ?', id));
 });
 
@@ -165,6 +172,15 @@ router.post('/channels/:id/messages', requirePerm('messages.write'), (req, res) 
          ON CONFLICT(channel_id, user_id) DO UPDATE SET last_read_id = excluded.last_read_id`, id, req.user.id, mid);
   const members = ch.kind === 'direct' ? q.all('SELECT user_id FROM channel_members WHERE channel_id = ?', id).map((m) => m.user_id) : undefined;
   broadcast('message', { channel_id: id, id: mid, author_id: req.user.id }, members ? { userIds: members } : {});
+  if (members) {
+    // Messages directs uniquement : les canaux d'équipe ne déclenchent pas de notification
+    notify(members.filter((uid) => uid !== req.user.id), 'message', {
+      title: `Message de ${req.user.first_name} ${(req.user.last_name || '').charAt(0)}.`,
+      body: showDetails() ? body.body.slice(0, 140) : 'Nouveau message dans AideSoin',
+      url: `/#/messages/${id}`,
+      tag: `channel-${id}`,
+    }, { urgency: 'high', ttl: 24 * 3600, topic: `ch${id}` });
+  }
   res.status(201).json(q.get(`SELECT m.*, ${AUTHOR_SQL} AS author, u.role AS author_role FROM messages m JOIN users u ON u.id = m.user_id WHERE m.id = ?`, mid));
 });
 

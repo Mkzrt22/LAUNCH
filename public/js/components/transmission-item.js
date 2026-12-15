@@ -45,6 +45,7 @@ export function transmissionItem(t, { showResident = true, onChange, compact = f
       readBtn,
       canEdit && !compact ? h('button.btn.btn-sm.btn-ghost', { onClick: () => openTransmissionForm({ transmission: t, onSaved: () => onChange?.('edit', t) }) }, icon('edit', 'icon-sm'), 'Modifier') : null,
       canDelete && !compact ? h('button.btn.btn-sm.btn-ghost', {
+        attrs: { 'aria-label': 'Supprimer la transmission', title: 'Supprimer' },
         onClick: async () => {
           if (!(await confirm('Supprimer cette transmission ? Elle restera tracée dans le journal.', { danger: true, okLabel: 'Supprimer' }))) return;
           try { await api.del(`/transmissions/${t.id}`); ok('Transmission supprimée.'); el.remove(); onChange?.('delete', t); } catch (e) { fail(e); }

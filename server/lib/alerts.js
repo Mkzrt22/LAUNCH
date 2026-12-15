@@ -2,6 +2,7 @@
 // Les seuils sont paramétrables (Paramètres > Seuils d'alerte).
 import { q, getSettings } from '../db/index.js';
 import { broadcast } from './events.js';
+import { notifyAlert } from './notify.js';
 import { nowIso, localDate, addDays, daysBetween } from './util.js';
 
 /** 'YYYY-MM-DD' → 'JJ/MM/AAAA' pour les messages */
@@ -23,6 +24,7 @@ export function raiseAlert({ resident_id = null, rule_key = null, level, title, 
       if (LEVEL_RANK[level] > LEVEL_RANK[existing.level]) {
         q.run("UPDATE alerts SET level = ?, title = ?, message = ?, status = 'active', source_id = ? WHERE id = ?", level, title, message, source_id, existing.id);
         broadcast('alert', { id: existing.id, resident_id, level });
+        notifyAlert({ ...existing, level, title, message });
         return { ...existing, level, title, message };
       }
       return null;
@@ -32,7 +34,9 @@ export function raiseAlert({ resident_id = null, rule_key = null, level, title, 
     resident_id, rule_key, level, title, message, source, source_id, created_by, created_at: nowIso(), status: 'active',
   });
   broadcast('alert', { id, resident_id, level });
-  return q.get('SELECT * FROM alerts WHERE id = ?', id);
+  const alert = q.get('SELECT * FROM alerts WHERE id = ?', id);
+  notifyAlert(alert);
+  return alert;
 }
 
 function autoResolve(resident_id, rule_key, note = 'Résolue automatiquement : la situation est revenue à la normale') {

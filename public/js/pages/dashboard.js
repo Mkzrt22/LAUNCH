@@ -5,17 +5,19 @@ import { api } from '../core/api.js';
 import {
   kpi, badge, empty, errorBox, avatar, roomBadge, progress, riskBadges, sectorSelect, priorityBadge,
 } from '../core/ui.js';
-import { longDate, shortDate, residentName, relative, userName, age, num, pct } from '../core/format.js';
+import { longDate, shortDate, residentName, relative, userName, age, num, pct, readableColors, nowTime } from '../core/format.js';
 import { openTransmissionForm } from '../components/transmission-form.js';
 import { openObservationForm } from '../components/observation-form.js';
 import { openIncidentForm } from '../components/incident-form.js';
 import { alertItem } from '../components/alert-item.js';
+import { pushBanner } from '../components/notifications-card.js';
+import { appointmentItem } from '../components/appointment-item.js';
 
 const SHIFT_LABEL = { matin: 'équipe du matin', soir: 'équipe du soir', nuit: 'équipe de nuit' };
 const ROLE_LABEL = { aide_soignant: 'AS', infirmier: 'IDE', cadre: 'Cadre', admin: 'Admin' };
 
 function greeting() {
-  const hNow = Number(new Intl.DateTimeFormat('fr-FR', { hour: 'numeric', hourCycle: 'h23', timeZone: state.settings?.timezone || 'Europe/Paris' }).format(new Date()));
+  const hNow = Number(nowTime().slice(0, 2)); // « 02 h » en français : on part de « HH:MM »
   if (hNow >= 18 || hNow < 5) return 'Bonsoir';
   return 'Bonjour';
 }
@@ -23,7 +25,8 @@ function greeting() {
 function shiftChip(code) {
   const def = shiftDef(code);
   if (!def) return h('span.badge.badge-neutral', null, code);
-  return h('span.shift-chip', { style: { '--shift-color': def.color } }, h('span.shift-chip-code', null, def.code), def.label,
+  const rc = readableColors(def.color);
+  return h('span.shift-chip', { style: { '--shift-color': rc.background, '--shift-text': rc.color } }, h('span.shift-chip-code', null, def.code), def.label,
     def.start ? h('span.muted.small', null, ` ${def.start}–${def.end}`) : null);
 }
 
@@ -40,6 +43,8 @@ export default async function dashboard(ctx) {
       mount(root, errorBox(err, load));
     }
   }
+
+  const banner = pushBanner(); // conservé entre deux rafraîchissements
 
   function render() {
     const d = data;
@@ -62,6 +67,8 @@ export default async function dashboard(ctx) {
           h('div.page-subtitle', null, longDate(d.today), ' · ', h('span.strong', null, SHIFT_LABEL[d.current_shift] || ''),
             d.care_date !== d.today ? h('span.muted', null, ` · journée de soins du ${shortDate(d.care_date)}`) : null)),
         h('div.page-actions', null, sectorFilter)),
+
+      banner,
 
       // Mon poste
       h('div.card.mb-m.my-shift-card', null,
@@ -104,7 +111,7 @@ export default async function dashboard(ctx) {
                 h('div.row.between', null,
                   h('span.strong', null, slots[slot]?.label || slot, slot === d.current_slot ? h('span.badge.badge-primary.ml-s', null, 'En cours') : null),
                   h('span.small.tabular', null, `${v.done} / ${v.planned}`)),
-                progress(v.done, v.planned))),
+                progress(v.done, v.planned, '', 'Soins validés'))),
               !d.care_total.planned ? h('div.muted.small', null, 'Aucun soin planifié.') : null)),
 
           // Alertes
@@ -137,6 +144,18 @@ export default async function dashboard(ctx) {
               h('div.list-item-main', null,
                 h('div.list-item-title.row.gap-s.wrap', null, a.pinned ? icon('pin', 'icon-sm') : null, a.title, a.priority === 'importante' ? badge('Important', 'warning') : null),
                 h('div.list-item-meta', null, a.author, ' · ', relative(a.created_at))))))) : null,
+
+          // Agenda du jour
+          h('section.card.dash-agenda', null,
+            h('div.card-header', null, h('h2.card-title', null, icon('calendar-check'), 'Agenda du jour'),
+              h('a.btn.btn-sm.btn-ghost', { href: '#/agenda' }, 'Agenda', icon('chevron-right', 'icon-sm'))),
+            d.agenda.today.length
+              ? h('div', null, d.agenda.today.map((a) => appointmentItem(a, { compact: true, day: d.today })))
+              : h('div.card-body', null, h('div.muted.small', null, 'Aucun rendez-vous aujourd\'hui', d.agenda.tomorrow_count ? ` · ${d.agenda.tomorrow_count} demain` : '', '.')),
+            d.agenda.tomorrow_fasting.length ? h('div.card-body', null,
+              h('div.callout.callout-warning.small', { attrs: { role: 'note' } }, icon('alert-triangle'),
+                h('div', null, h('strong', null, 'À jeun demain matin : '),
+                  d.agenda.tomorrow_fasting.map((a, i) => h('span', null, i ? ', ' : '', h('a', { href: `#/residents/${a.resident_id}?tab=agenda` }, `ch. ${a.resident_room || '–'}`), a.time ? ` (${a.time})` : ''))))) : null),
 
           // À surveiller
           h('section.card', null,
@@ -179,7 +198,7 @@ export default async function dashboard(ctx) {
 
   ctx.setTitle('Accueil');
   ctx.on('sector', load);
-  for (const ev of ['rt:alert', 'rt:transmission', 'rt:care', 'rt:announcement', 'rt:schedule']) ctx.on(ev, debounceLoad());
+  for (const ev of ['rt:alert', 'rt:transmission', 'rt:care', 'rt:announcement', 'rt:schedule', 'rt:appointment']) ctx.on(ev, debounceLoad());
   function debounceLoad() {
     let t;
     return () => { clearTimeout(t); t = setTimeout(load, 600); };

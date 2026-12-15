@@ -9,7 +9,7 @@ import config from '../config.js';
 import { open, close, q, getSettings, setSetting } from './index.js';
 import { hashPassword, generatePassword } from '../lib/auth.js';
 import { evaluateObservation, runPeriodicChecks } from '../lib/alerts.js';
-import { nowIso, localDate, localToIso, addDays, weekdayIndex, currentShift, currentSlot, careDate } from '../lib/util.js';
+import { nowIso, localDate, localTime, localToIso, addDays, weekdayIndex, currentShift, currentSlot, careDate } from '../lib/util.js';
 import PROTOCOLS from '../data/protocols.js';
 
 export const DEMO_PASSWORD = 'Demo2026!';
@@ -579,6 +579,72 @@ export async function seedDemo() {
         q.insert('quiz_results', { user_id: u.id, quiz_id: qid, score, total: 8, answers: '[]', created_at: localToIso(addDays(today, -Math.round(between(1, 40))), '15:00') });
       }
     }
+
+    // ── Agenda des résidents ─────────────────────────────────────────
+    const appt = (resident, data, author = byName['demo.ide']) => {
+      const a = {
+        transport: 'aucun', transport_booked: 0, prep: {}, remind_minutes: null, ...data, resident_id: resident.id,
+      };
+      const startsAt = localToIso(a.date, a.time || '00:00');
+      const ref = a.departure_time || a.time;
+      const remindAt = a.remind_minutes !== null && ref ? new Date(Date.parse(localToIso(a.date, ref)) - a.remind_minutes * 60000).toISOString() : null;
+      return q.insert('appointments', {
+        ...a, prep: JSON.stringify(a.prep), starts_at: startsAt, remind_at: remindAt,
+        created_by: author.id, created_at: now, updated_by: author.id, updated_at: now,
+      });
+    };
+    const hourIn = (n) => { // heure ronde n heures après maintenant (bornée à la journée)
+      const hNow = Number(localTime().slice(0, 2));
+      return `${String(Math.min(22, Math.max(8, hNow + n))).padStart(2, '0')}:30`;
+    };
+    // Aujourd'hui
+    const cardioTime = hourIn(3);
+    const [ch, cm] = cardioTime.split(':').map(Number);
+    const cardioDeparture = `${String(ch - 1).padStart(2, '0')}:${String(cm + 15).padStart(2, '0')}`; // 45 min avant
+    appt(R('Dubois'), {
+      kind: 'consultation', title: 'Consultation de cardiologie', practitioner: 'Dr Morel', location: 'Centre hospitalier — cardiologie, 2e étage',
+      date: today, time: cardioTime, departure_time: cardioDeparture, transport: 'vsl', transport_booked: 1, escort: 'Sa fille Hélène (rejoint sur place)',
+      prep: { dlu: true, ordonnance: true, carte_vitale: false, appareils: false }, remind_minutes: 30,
+      notes: 'Apporter le dernier ECG et le relevé de poids de la semaine.',
+    });
+    appt(R('Laurent'), { kind: 'bien_etre', title: 'Coiffeur — coupe et mise en plis', location: 'Salon de coiffure (rez-de-chaussée)', date: today, time: hourIn(1) }, byName['demo.as']);
+    appt(R('Girard'), { kind: 'visite', title: 'Visite de sa fille et de ses petits-enfants', date: today, time: hourIn(4), notes: 'Goûter prévu en salle des familles.' }, byName['demo.as']);
+    appt(R('Henry'), { kind: 'paramedical', title: 'Kinésithérapie — marche et équilibre', practitioner: 'M. Caron, kinésithérapeute', date: today, time: hourIn(2), remind_minutes: 15 });
+    // Demain : prise de sang à jeun, passage du médecin
+    appt(R('Lambert'), {
+      kind: 'examen', title: 'Bilan sanguin (glycémie à jeun, HbA1c)', practitioner: 'Laboratoire — prélèvement sur place', location: 'Chambre 11',
+      date: addDays(today, 1), time: '07:45', prep: { a_jeun: false, ordonnance: true },
+      notes: 'Prélèvement par l\'IDE. Petit-déjeuner après le prélèvement ; décaler l\'insuline selon la prescription.',
+    });
+    appt(R('Masson'), { kind: 'medecin', title: 'Passage du médecin traitant — renouvellement', practitioner: DOCTORS[7 % DOCTORS.length][0], date: addDays(today, 1), time: '14:00', remind_minutes: 15 });
+    // Cette semaine et les suivantes
+    appt(R('Roussel'), {
+      kind: 'examen', title: 'Radiographie du thorax', location: 'Cabinet de radiologie du centre-ville', date: addDays(today, 3), time: '10:15', departure_time: '09:30',
+      transport: 'ambulance', transport_booked: 0, escort: 'Ambulancier seul', prep: { dlu: false, ordonnance: false, carte_vitale: false, examens: false, appareils: false }, remind_minutes: 60,
+      notes: 'Transport allongé non nécessaire : fauteuil. Oxygène portable à prévoir.',
+    });
+    appt(R('Bonnet'), {
+      kind: 'hospitalisation', title: 'Pose d\'un stimulateur cardiaque', practitioner: 'Pr Lemoine', location: 'Clinique du Parc — cardiologie',
+      date: addDays(today, 8), time: '08:00', departure_time: '07:15', end_date: addDays(today, 11), end_time: '16:00',
+      transport: 'ambulance', transport_booked: 1, escort: 'Son épouse rejoint la clinique',
+      prep: { a_jeun: false, dlu: false, ordonnance: false, carte_vitale: false, traitement: false, appareils: false, tenue: false, famille: true }, remind_minutes: 60,
+    });
+    appt(R('Picard'), { kind: 'sortie', title: 'Déjeuner chez sa fille', date: addDays(today, 5), time: '11:30', end_time: '17:30', transport: 'famille', transport_booked: 1, escort: 'Sa fille Sandrine', prep: { traitement: false, tenue: false }, remind_minutes: 30 }, byName['demo.as']);
+    appt(R('Faure'), { kind: 'consultation', title: 'Consultation ORL — appareil auditif', practitioner: 'Dr Benoît', location: 'Cabinet ORL, 4 place du Marché', date: addDays(today, 6), time: '15:00', departure_time: '14:30', transport: 'taxi', transport_booked: 1, escort: 'Bénévole de l\'association', prep: { carte_vitale: false, appareils: false, ordonnance: false }, remind_minutes: 30 });
+    // Série : kinésithérapie deux fois par semaine pour M. Henry (mardi et vendredi sur 4 semaines)
+    const series = 'demo-kine-henry';
+    for (let i = 1; i <= 21; i++) {
+      const d = addDays(today, i);
+      if (![1, 4].includes(weekdayIndex(d))) continue;
+      q.run('INSERT INTO appointments (resident_id, kind, title, practitioner, date, time, starts_at, series_id, created_by, created_at, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        R('Henry').id, 'paramedical', 'Kinésithérapie — marche et équilibre', 'M. Caron, kinésithérapeute', d, '10:30', localToIso(d, '10:30'), series, byName['demo.ide'].id, now, byName['demo.ide'].id, now);
+    }
+    // Historique : rendez-vous passés
+    const past = appt(R('Mercier'), { kind: 'consultation', title: 'Consultation diététique', practitioner: 'Mme Vidal, diététicienne', date: addDays(today, -6), time: '11:00', prep: { appareils: true } });
+    q.run("UPDATE appointments SET status = 'fait', outcome = 'Enrichissement des repas confirmé, compléments oraux maintenus. Pesée hebdomadaire. Prochain point dans 1 mois.', done_by = ?, done_at = ? WHERE id = ?",
+      byName['demo.ide'].id, localToIso(addDays(today, -6), '12:00'), past);
+    const cancelled = appt(R('Gauthier'), { kind: 'consultation', title: 'Consultation mémoire', practitioner: 'Dr Arnaud, gériatre', location: 'Hôpital de jour gériatrique', date: addDays(today, -2), time: '14:00', transport: 'vsl', transport_booked: 1 });
+    q.run("UPDATE appointments SET status = 'annule', cancel_reason = 'Reportée par l''hôpital (médecin absent) — nouvelle date à confirmer.' WHERE id = ?", cancelled);
   });
 
   runPeriodicChecks();

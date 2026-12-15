@@ -8,6 +8,7 @@ import { validate, idParam, isDate } from '../lib/validate.js';
 import { HttpError, nowIso, localDate, addDays, weekdayIndex, parseJson, daysBetween, careDate } from '../lib/util.js';
 import { CARE_CATEGORIES, CARE_STATUS, SLOTS } from '../lib/catalog.js';
 import { residentOr404, AUTHOR_SQL } from '../lib/helpers.js';
+import { appointmentsBetween } from '../lib/agenda.js';
 
 const router = Router();
 const SLOT_ORDER = Object.keys(SLOTS);
@@ -88,6 +89,16 @@ router.get('/day', (req, res) => {
   const residents = [...byResident.values()];
   for (const g of residents) {
     g.tasks.sort((a, b) => SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot) || String(a.time || '99').localeCompare(String(b.time || '99')));
+  }
+  // Rendez-vous du jour : signalés sur la carte du résident (départ, à jeun)
+  // La nuit, la journée de soins est celle de la veille : on y ajoute les rendez-vous du matin qui vient (à jeun…)
+  const until = date === careDate(getSettings()) && localDate() > date ? localDate() : date;
+  const appts = appointmentsBetween(date, until, { sector: req.query.sector ? Number(req.query.sector) : null });
+  for (const g of residents) {
+    g.appointments = appts.filter((a) => a.resident_id === g.resident.id).map((a) => ({
+      id: a.id, kind: a.kind, title: a.title, time: a.time, departure_time: a.departure_time, status: a.status,
+      fasting: 'a_jeun' in a.prep, date: a.date, end_date: a.end_date,
+    }));
   }
   res.json({ date, residents, stats: { planned: rows.length, done } });
 });

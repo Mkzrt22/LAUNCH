@@ -173,6 +173,45 @@ export const RESIDENT_OPTIONS = {
 export const ALERT_LEVELS = { info: 'Information', attention: 'Attention', critique: 'Critique' };
 export const ALERT_STATUS = { active: 'Active', prise_en_compte: 'Prise en compte', resolue: 'Résolue' };
 
+// ── Agenda des résidents ──────────────────────────────────────────────
+// external : le résident quitte l'établissement (transport, documents, préparation).
+// prep : éléments de préparation proposés par défaut. remind : rappel par défaut (minutes avant le départ).
+export const APPOINTMENT_KINDS = {
+  consultation: { label: 'Consultation', hint: 'Médecin spécialiste, ophtalmologiste, dentiste…', icon: 'stethoscope', external: true, prep: ['dlu', 'ordonnance', 'carte_vitale', 'appareils'], remind: 60 },
+  examen: { label: 'Examen', hint: 'Prise de sang, radiographie, scanner, échographie…', icon: 'test-tube', external: true, prep: ['dlu', 'ordonnance', 'carte_vitale'], remind: 60 },
+  hospitalisation: { label: 'Hospitalisation programmée', hint: 'Entrée prévue à l\'hôpital ou en clinique', icon: 'bed', external: true, prep: ['dlu', 'ordonnance', 'carte_vitale', 'traitement', 'appareils', 'tenue', 'famille'], remind: 60 },
+  medecin: { label: 'Passage du médecin', hint: 'Visite du médecin traitant ou du médecin coordonnateur', icon: 'stethoscope', external: false, prep: [], remind: 15 },
+  paramedical: { label: 'Soins paramédicaux', hint: 'Kinésithérapeute, pédicure, orthophoniste, ergothérapeute…', icon: 'hand', external: false, prep: [], remind: 15 },
+  bien_etre: { label: 'Coiffure, esthétique', hint: 'Coiffeur, manucure, socio-esthétique', icon: 'scissors', external: false, prep: [], remind: null },
+  visite: { label: 'Visite de proches', hint: 'Famille, amis, bénévoles', icon: 'users', external: false, prep: [], remind: null },
+  sortie: { label: 'Sortie', hint: 'Repas en famille, sortie organisée, week-end', icon: 'map', external: true, prep: ['traitement', 'tenue', 'appareils'], remind: 30 },
+  autre: { label: 'Autre', hint: '', icon: 'calendar', external: false, prep: [], remind: null },
+};
+
+export const APPOINTMENT_TRANSPORTS = {
+  aucun: 'Aucun (sur place)',
+  famille: 'Par la famille',
+  ambulance: 'Ambulance',
+  vsl: 'VSL',
+  taxi: 'Taxi conventionné',
+  etablissement: "Véhicule de l'établissement",
+};
+
+export const APPOINTMENT_PREP = {
+  a_jeun: { label: 'À jeun', hint: 'Ni repas ni boisson sucrée avant l\'examen : prévenir l\'équipe de nuit' },
+  dlu: { label: 'Dossier de liaison d\'urgence (DLU) imprimé' },
+  ordonnance: { label: 'Ordonnance, courrier du médecin' },
+  carte_vitale: { label: 'Carte Vitale et carte de mutuelle' },
+  examens: { label: 'Résultats et imagerie des examens précédents' },
+  traitement: { label: 'Traitement à emporter (préparé par l\'infirmier/ère)' },
+  appareils: { label: 'Lunettes, appareils auditifs, prothèses dentaires' },
+  tenue: { label: 'Tenue adaptée et change de rechange' },
+  repas: { label: 'Repas ou collation décalé(e)' },
+  famille: { label: 'Famille ou personne de confiance prévenue' },
+};
+
+export const APPOINTMENT_STATUS = { prevu: 'Prévu', fait: 'Réalisé', annule: 'Annulé' };
+
 export function meta() {
   return {
     slots: SLOTS,
@@ -192,5 +231,9 @@ export function meta() {
     resident_options: RESIDENT_OPTIONS,
     alert_levels: ALERT_LEVELS,
     alert_status: ALERT_STATUS,
+    appointment_kinds: APPOINTMENT_KINDS,
+    appointment_transports: APPOINTMENT_TRANSPORTS,
+    appointment_prep: APPOINTMENT_PREP,
+    appointment_status: APPOINTMENT_STATUS,
   };
 }

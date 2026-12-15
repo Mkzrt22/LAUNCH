@@ -20,6 +20,8 @@ import { openObservationForm } from '../components/observation-form.js';
 import { openIncidentForm } from '../components/incident-form.js';
 import { openResidentForm } from '../components/resident-form.js';
 import { invalidateResidents } from '../components/residents-cache.js';
+import { appointmentItem } from '../components/appointment-item.js';
+import { openAppointmentForm } from '../components/appointment-form.js';
 
 // ── Utilitaires ───────────────────────────────────────────────────────
 const RO = () => state.meta.resident_options;
@@ -78,7 +80,7 @@ function tile(lbl, value, tone) {
 
 function daysDots(days) {
   if (days === '1111111') return h('span.small', null, 'Tous les jours');
-  return h('span.day-dots', { attrs: { 'aria-label': `Jours : ${[...days].map((c, i) => (c === '1' ? DAY_NAMES[i] : null)).filter(Boolean).join(', ')}` } },
+  return h('span.day-dots', { attrs: { role: 'img', 'aria-label': `Jours : ${[...days].map((c, i) => (c === '1' ? DAY_NAMES[i] : null)).filter(Boolean).join(', ')}` } },
     [...days].map((c, i) => h('span', { class: { on: c === '1' }, attrs: { 'aria-hidden': 'true' } }, DAYS[i])));
 }
 
@@ -111,7 +113,7 @@ export default async function residentPage(ctx) {
   let r = await api.get(`/residents/${id}`);
   ctx.setTitle(residentName(r, { civility: false }));
 
-  const TAB_KEYS = ['synthese', 'chronologie', 'transmissions', 'surveillance', 'soins', 'evaluations', 'plaies', 'evenements', 'fiche'];
+  const TAB_KEYS = ['synthese', 'chronologie', 'transmissions', 'surveillance', 'soins', 'agenda', 'evaluations', 'plaies', 'evenements', 'fiche'];
   let tab = TAB_KEYS.includes(ctx.query.tab) ? ctx.query.tab : 'synthese';
 
   // État propre à chaque onglet (conservé lors des rafraîchissements)
@@ -165,7 +167,7 @@ export default async function residentPage(ctx) {
             can('transmissions.write') ? h('button.btn.btn-primary', { attrs: { 'aria-label': 'Nouvelle transmission', title: 'Nouvelle transmission' }, onClick: () => openTransmissionForm({ resident_id: id, onSaved: refreshAll }) }, icon('message'), h('span.btn-label', null, 'Transmission')) : null,
             can('observations.write') ? h('button.btn', { attrs: { 'aria-label': 'Saisir une surveillance', title: 'Saisir une surveillance' }, onClick: () => openObservationForm({ resident_id: id, onSaved: refreshAll }) }, icon('activity'), h('span.btn-label', null, 'Surveillance')) : null,
             can('incidents.write') ? h('button.btn', { attrs: { 'aria-label': 'Déclarer un événement indésirable', title: 'Déclarer un événement indésirable' }, onClick: () => openIncidentForm({ resident_id: id, onSaved: refreshAll }) }, icon('flag'), h('span.btn-label', null, 'Événement')) : null,
-            h('a.btn', { href: `#/imprimer/dlu/${id}`, attrs: { title: 'Imprimer le dossier de liaison d\'urgence', 'aria-label': 'Imprimer le dossier de liaison d\'urgence' } }, icon('printer'), h('span.btn-label', null, 'DLU')),
+            h('a.btn', { href: `#/imprimer/dlu/${id}`, attrs: { title: 'Imprimer le dossier de liaison d\'urgence', 'aria-label': 'DLU : imprimer le dossier de liaison d\'urgence' } }, icon('printer'), h('span.btn-label', null, 'DLU')),
             canEdit ? h('button.btn.btn-ghost', { attrs: { 'aria-label': 'Modifier le dossier', title: 'Modifier le dossier' }, onClick: () => openResidentForm({ resident: r, onSaved: refreshAll }) }, icon('edit'), h('span.btn-label', null, 'Modifier')) : null)),
         r.allergies ? h('div.callout.callout-danger.mt-m', { attrs: { role: 'note' } }, icon('alert'),
           h('div', null, h('strong', null, 'Allergies : '), h('span.allergy', null, r.allergies))) : null));
@@ -180,6 +182,7 @@ export default async function residentPage(ctx) {
       ['transmissions', 'Transmissions'],
       ['surveillance', 'Surveillance'],
       ['soins', 'Soins'],
+      ['agenda', 'Rendez-vous', count(s.next_appointments?.length || 0, 'neutral')],
       ['evaluations', 'Évaluations'],
       ['plaies', 'Plaies', count(s.wounds.length, 'warning')],
       ['evenements', 'Événements'],
@@ -276,7 +279,7 @@ export default async function residentPage(ctx) {
       h('div', null,
         h('div.row.between', null, iconText('cup', 'Hydratation', 'strong'),
           h('span.tabular', null, h('strong', null, `${num(s.hydration_today, 0)}`), ` / ${num(target, 0)} mL`)),
-        h('div.mt-xs', null, progress(s.hydration_today, target))),
+        h('div.mt-xs', null, progress(s.hydration_today, target, '', 'Hydratation du jour'))),
       h('div', null,
         h('div.mb-xs', null, iconText('utensils', 'Repas', 'strong')),
         h('div.row.wrap.gap-xs', null, mealKeys.map((k) => {
@@ -287,9 +290,23 @@ export default async function residentPage(ctx) {
       care.planned ? h('div', null,
         h('div.row.between', null, iconText('clipboard-check', 'Soins validés', 'strong'),
           h('span.tabular', null, h('strong', null, String(care.done)), ` / ${care.planned}`)),
-        h('div.mt-xs', null, progress(care.done, care.planned))) : null), {
+        h('div.mt-xs', null, progress(care.done, care.planned, '', 'Soins validés'))) : null), {
       actions: can('observations.write') ? [h('button.btn.btn-sm', { onClick: () => openObservationForm({ resident_id: id, group: 'apports', onSaved: refreshAll }) }, icon('plus', 'icon-sm'), 'Repas / boisson')] : null,
     }));
+
+    // Prochains rendez-vous
+    if (s.next_appointments?.length || can('agenda.write')) {
+      right.push(card('Prochains rendez-vous', 'calendar-check', s.next_appointments?.length
+        ? h('div', null, s.next_appointments.map((a) => appointmentItem(a, { compact: true, showResident: false })))
+        : h('div.muted.small', null, 'Aucun rendez-vous prévu.'), {
+        flush: !!s.next_appointments?.length,
+        cls: 'dash-agenda',
+        actions: [
+          can('agenda.write') ? h('button.btn.btn-sm.btn-ghost', { onClick: () => openAppointmentForm({ resident_id: id, onSaved: refreshAll }) }, icon('plus', 'icon-sm'), 'Ajouter') : null,
+          s.next_appointments?.length ? h('button.btn.btn-sm.btn-ghost', { onClick: () => goTab('agenda') }, 'Tout voir') : null,
+        ].filter(Boolean),
+      }));
+    }
 
     // Plaies
     if (s.wounds.length) {
@@ -330,7 +347,7 @@ export default async function residentPage(ctx) {
   // ════════════════════════════════════════════════════════════════════
   // Chronologie
   // ════════════════════════════════════════════════════════════════════
-  const TL_KINDS = [['all', 'Tout'], ['transmission', 'Transmissions'], ['observation', 'Mesures'], ['care', 'Soins'], ['incident', 'Événements'], ['assessment', 'Évaluations'], ['alert', 'Alertes']];
+  const TL_KINDS = [['all', 'Tout'], ['transmission', 'Transmissions'], ['observation', 'Mesures'], ['care', 'Soins'], ['incident', 'Événements'], ['assessment', 'Évaluations'], ['alert', 'Alertes'], ['appointment', 'Rendez-vous']];
 
   function timelineEntry(item, scalesById) {
     const d = item.data;
@@ -375,6 +392,13 @@ export default async function residentPage(ctx) {
         cls = d.level === 'critique' ? 'danger' : 'warning';
         title = [h('strong', null, d.title), ' ', levelBadge(d.level), d.status === 'resolue' ? [' ', badge('Résolue', 'success', 'check')] : null];
         body = d.message ? h('div.small.text-2', null, d.message) : null;
+        break;
+      case 'appointment':
+        ic = 'calendar-check';
+        cls = d.status === 'annule' ? 'muted' : '';
+        title = [h('strong', null, d.title), ' ', badge(label('appointment_status', d.status), d.status === 'fait' ? 'success' : 'neutral'),
+          d.practitioner || d.location ? h('span.muted.small', null, ` ${[d.practitioner, d.location].filter(Boolean).join(' · ')}`) : null];
+        body = d.outcome ? h('div.small.text-2', null, d.outcome) : d.cancel_reason ? h('div.small.text-2', null, `Motif d'annulation : ${d.cancel_reason}`) : null;
         break;
       default:
         title = item.kind;
@@ -520,7 +544,7 @@ export default async function residentPage(ctx) {
       }
     }
     return h('section.card.chart-card', null,
-      h('div.card-header', null, h('h3.card-title', null, title), h('span.spacer'), headline),
+      h('div.card-header', null, h('h2.card-title', null, title), h('span.spacer'), headline),
       h('div.card-body', null,
         chart,
         def.legend && pts.length ? h('div.chart-legend', null, h('span', null, h('span.legend-swatch.s1'), 'Systolique'), h('span', null, h('span.legend-swatch.s2'), 'Diastolique')) : null,
@@ -688,7 +712,7 @@ export default async function residentPage(ctx) {
     })) : empty('clipboard', 'Aucun soin planifié', canPlan ? 'Ajoutez les soins réguliers du résident : ils apparaîtront dans la tournée.' : 'Le plan de soins est établi par l\'équipe infirmière.');
 
     // Historique sur 7 jours
-    const histBody = history.length ? h('div.table-wrap', null, h('table.table', null,
+    const histBody = history.length ? h('div.table-wrap', { attrs: { tabindex: '0' } }, h('table.table', null,
       h('thead', null, h('tr', null, h('th', null, 'Jour'), h('th', null, 'Soin'), h('th', null, 'Statut'), h('th.hide-mobile', null, 'Commentaire'), h('th.hide-mobile', null, 'Par'))),
       h('tbody', null, history.map((l) => h('tr', null,
         h('td.nowrap', null, shortDate(l.date), h('div.tiny.muted', null, `${label('slots', l.slot)} · ${time(l.done_at)}`)),
@@ -770,7 +794,7 @@ export default async function residentPage(ctx) {
       body: h('div.stack', null,
         h('div.row.between', null, h('div', null, badge(a.interpretation, LEVEL_TONE[a.level] || 'neutral'), h('div.small.muted.mt-s', null, `Par ${a.author}, ${relative(a.created_at)}`)),
           h('div.scale-score', null, `${a.score} / ${scaleMax(scale)}`)),
-        h('div.table-wrap', null, h('table.table', null, h('tbody', null, scale.items.map((it) => {
+        h('div.table-wrap', { attrs: { tabindex: '0' } }, h('table.table', null, h('tbody', null, scale.items.map((it) => {
           const v = a.answers?.[it.key];
           const opt2 = it.options.find(([val]) => val === v);
           return h('tr', null, h('td', null, it.label), h('td.strong', null, opt2 ? `${opt2[1]} (${v})` : '—'));
@@ -889,7 +913,7 @@ export default async function residentPage(ctx) {
       return h(`section.card${open && (w.type === 'escarre' && w.stage >= 2) ? '.tone-danger' : ''}`, null,
         h('div.card-header', null,
           h('div', null,
-            h('h3.card-title', null, icon('bandage', 'icon-sm'), `${label('wound_types', w.type)} — ${w.location}`),
+            h('h2.card-title', null, icon('bandage', 'icon-sm'), `${label('wound_types', w.type)} — ${w.location}`),
             h('div.small.muted', null, `Constatée le ${date(w.opened_at)} par ${w.author}${w.closed_at ? ` · cicatrisée le ${date(w.closed_at)}` : ''}`)),
           h('span.spacer'),
           h('div.row.gap-xs.wrap', null,
@@ -1024,8 +1048,25 @@ export default async function residentPage(ctx) {
       h('div.tiny.muted', null, `Dossier créé le ${dateTime(r.created_at)} · dernière mise à jour ${relative(r.updated_at)}`));
   }
 
+  // ════════════════════════════════════════════════════════════════════
+  // Rendez-vous
+  // ════════════════════════════════════════════════════════════════════
+  async function renderAgenda() {
+    const { upcoming, past } = await api.get(`/agenda/resident/${id}`);
+    const onChange = () => refreshAll();
+    return h('div.stack.gap-m', null,
+      h('div.row.wrap.gap-s', null,
+        h('p.small.muted.grow', null, 'Consultations, examens, hospitalisations programmées, sorties et visites. Les rappels arrivent sur les téléphones de l\'équipe en poste.'),
+        can('agenda.write') ? h('button.btn.btn-primary', { onClick: () => openAppointmentForm({ resident_id: id, onSaved: onChange }) }, icon('plus'), 'Nouveau rendez-vous') : null),
+      card('À venir', 'calendar-check', upcoming.length
+        ? h('div.stack.gap-s', null, upcoming.map((a) => appointmentItem(a, { showResident: false, onChange })))
+        : empty('calendar-check', 'Aucun rendez-vous prévu')),
+      past.length ? card('Historique', 'clock', h('div.stack.gap-s', null, past.map((a) => appointmentItem(a, { showResident: false, onChange })))) : null);
+  }
+
   const RENDERERS = {
     synthese: renderSynthese,
+    agenda: renderAgenda,
     chronologie: renderChronologie,
     transmissions: renderTransmissions,
     surveillance: renderSurveillance,
@@ -1044,6 +1085,7 @@ export default async function residentPage(ctx) {
   ctx.on('rt:care', (d) => { if (concerns(d)) refreshAll(); });
   ctx.on('rt:wound', (d) => { if (concerns(d)) refreshAll(); });
   ctx.on('rt:assessment', (d) => { if (concerns(d)) refreshAll(); });
+  ctx.on('rt:appointment', (d) => { if (concerns(d)) refreshAll(); });
   ctx.on('rt:incident', (d) => { if (concerns(d) || (d && !d.resident_id && ['evenements', 'chronologie'].includes(tab))) refreshAll(); });
   ctx.on('rt:transmission', (d) => {
     if (!['transmissions', 'chronologie'].includes(tab)) return;

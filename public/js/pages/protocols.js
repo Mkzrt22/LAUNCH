@@ -119,7 +119,7 @@ export default async function protocolsPage(ctx) {
           h('div.row.between', null,
             h('div.strong', null, 'Ma lecture des protocoles'),
             h('div.tabular.strong', null, `${read} / ${published.length}`)),
-          progress(read, published.length),
+          progress(read, published.length, '', 'Protocoles lus'),
           h('div.small.muted', null, read === published.length
             ? 'Vous avez lu tous les protocoles en vigueur. Merci !'
             : `${plural(published.length - read, 'protocole reste', 'protocoles restent')} à lire et à attester.`)),

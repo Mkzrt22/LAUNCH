@@ -6,7 +6,7 @@ let source = null;
 let badgeTimer = null;
 
 const EVENTS = ['transmission', 'alert', 'message', 'announcement', 'care', 'observation', 'incident', 'wound', 'assessment',
-  'schedule', 'swap', 'resident', 'protocol', 'settings'];
+  'schedule', 'swap', 'resident', 'protocol', 'settings', 'appointment'];
 
 export async function refreshBadges() {
   if (!state.user) return;

@@ -125,7 +125,7 @@ export default async function adminUsers(ctx) {
       mount(listEl, empty('users', 'Aucun compte ne correspond', 'Modifiez la recherche ou les filtres.'));
       return;
     }
-    mount(listEl, h('div.table-wrap', null, h('table.table.rtable', null,
+    mount(listEl, h('div.table-wrap', { attrs: { tabindex: '0' } }, h('table.table.rtable', null,
       h('thead', null, h('tr', null, ['Nom', 'Rôle', 'Fonction', 'Secteur', 'Dernière connexion', 'Statut', 'Actions'].map((t) => h('th', { attrs: { scope: 'col' } }, t)))),
       h('tbody', null, rows.map((u) => h('tr', { class: { inactive: !u.active } },
         h('td', { dataset: { label: 'Nom' } }, h('div.row.gap-s', null, avatar(u.first_name, u.last_name, 'avatar-sm'),

@@ -83,11 +83,31 @@ export async function render() {
     if (id !== renderId) return;
     mount(rootEl, node);
     window.scrollTo(0, 0);
+    announcePage(match.r.title);
   } catch (err) {
     console.error(err);
     if (id !== renderId) return;
     mount(rootEl, h('div.page', null, errorBox(err, () => render())));
+    announcePage(match.r.title);
   }
+}
+
+let firstRender = true;
+// Chaque écran a un titre de niveau 1 (au besoin invisible) qui reçoit le focus après une
+// navigation : les lecteurs d'écran annoncent ainsi la nouvelle page.
+function announcePage(title) {
+  if (!rootEl) return;
+  let h1 = [...rootEl.querySelectorAll('h1')].find((x) => x.getClientRects().length > 0);
+  if (!h1) {
+    h1 = h('h1.sr-only', null, title || document.title);
+    rootEl.prepend(h1);
+  }
+  if (firstRender) { firstRender = false; return; }
+  if (!h1.hasAttribute('tabindex')) h1.setAttribute('tabindex', '-1');
+  const active = document.activeElement;
+  // Ne pas voler le focus d'un champ (ex. recherche globale qui navigue)
+  if (active && active !== document.body && rootEl.contains(active)) return;
+  h1.focus({ preventScroll: true });
 }
 
 export function start(root) {

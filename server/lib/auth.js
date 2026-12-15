@@ -54,6 +54,8 @@ export const PERMISSIONS = {
   'audit.view': MANAGER,
   'stats.view': NURSE_UP,
   'exports': NURSE_UP,
+  'agenda.write': ALL,               // rendez-vous, sorties, visites des résidents
+  'agenda.delete': NURSE_UP,
 };
 
 export function can(user, perm) {

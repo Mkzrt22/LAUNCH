@@ -83,3 +83,69 @@ async function staticFirst(req, url) {
   if (req.mode === 'navigate') return (await cache.match('/index.html')) || new Response('Hors ligne', { status: 503 });
   return new Response('', { status: 504 });
 }
+
+// ── Notifications push ──────────────────────────────────────────────────
+// Chaque message reçu affiche obligatoirement une notification (exigence d'iOS et de Chrome).
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data ? event.data.text() : '' }; }
+  const critical = data.category === 'alert_critical';
+  const options = {
+    body: data.body || '',
+    icon: '/icons/icon-192.png',
+    badge: '/icons/badge-96.png',
+    timestamp: data.ts || Date.now(),
+    requireInteraction: critical,
+    vibrate: critical ? [250, 120, 250, 120, 500] : [120, 60, 120],
+    data: { url: data.url || '/#/' },
+  };
+  if (data.tag) { options.tag = data.tag; options.renotify = true; }
+  event.waitUntil((async () => {
+    await self.registration.showNotification(data.title || 'AideSoin', options);
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const w of windows) w.postMessage({ type: 'push', category: data.category || null });
+    if ('setAppBadge' in self.navigator) {
+      try { await self.navigator.setAppBadge((await self.registration.getNotifications()).length); } catch { /* ignore */ }
+    }
+  })());
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || '/#/', self.location.origin);
+  if (target.origin !== self.location.origin) return;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const win = windows.find((w) => new URL(w.url).origin === self.location.origin);
+    if (win) {
+      await win.focus();
+      win.postMessage({ type: 'navigate', hash: target.hash || '#/' });
+    } else {
+      await self.clients.openWindow(target.href);
+    }
+    if ('setAppBadge' in self.navigator) {
+      try {
+        const left = (await self.registration.getNotifications()).length;
+        if (left) await self.navigator.setAppBadge(left); else await self.navigator.clearAppBadge();
+      } catch { /* ignore */ }
+    }
+  })());
+});
+
+// Le navigateur a renouvelé l'abonnement : on le réenregistre (si la session est encore valide).
+self.addEventListener('pushsubscriptionchange', (event) => {
+  event.waitUntil((async () => {
+    try {
+      const headers = { 'X-Requested-With': 'AideSoin' };
+      const cfg = await (await fetch('/api/push/config', { credentials: 'same-origin', headers })).json();
+      if (!cfg.public_key) return;
+      const sub = event.newSubscription || await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: cfg.public_key });
+      await fetch('/api/push/subscriptions', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...sub.toJSON(), device_label: 'Abonnement renouvelé' }),
+      });
+    } catch { /* l'utilisateur réactivera depuis son profil */ }
+  })());
+});

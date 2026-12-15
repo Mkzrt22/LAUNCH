@@ -78,7 +78,7 @@ export default async function formationPage(ctx) {
       return empty('award', 'Aucun résultat pour le moment', 'Faites un premier quiz pour suivre votre progression.',
         h('a.btn.btn-primary', { href: '#/formation' }, 'Voir les quiz'));
     }
-    return h('div.table-wrap', null, h('table.table', null,
+    return h('div.table-wrap', { attrs: { tabindex: '0' } }, h('table.table', null,
       h('thead', null, h('tr', null, h('th', null, 'Date'), h('th', null, 'Quiz'), h('th.num', null, 'Score'), h('th', null, 'Résultat'), h('th', null, ''))),
       h('tbody', null, rows.map((r) => {
         const p = pctOf(r);

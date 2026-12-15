@@ -93,7 +93,7 @@
 .install-steps .icon { display: inline-block; vertical-align: -0.15em; }
 .my-shift.unplanned { background: var(--surface-3); color: var(--text-3); border: 1px dashed var(--border-strong); }
 .my-shift.today { outline: 3px solid var(--text); outline-offset: 1px; }
-.my-shift .tiny { opacity: 0.92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.my-shift .tiny { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .quiz-results { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
 .quiz-results .list-item > .icon { color: var(--accent); flex: none; }
 

@@ -108,7 +108,7 @@ export default async function protocolPage(ctx) {
               h('div.row.between.wrap', null,
                 h('div', null, h('div.strong', null, `Version ${data.version} — taux de lecture`), h('div.small.muted', null, `${read.length} agent(s) sur ${data.users.length} ont attesté leur lecture.`)),
                 h('div.kpi-value', { class: pct >= 80 ? 'text-success' : pct >= 50 ? 'text-warning' : 'text-danger' }, `${pct} %`)),
-              progress(read.length, data.users.length),
+              progress(read.length, data.users.length, '', 'Lectures de l\'équipe'),
               segmented({ tous: `Tous (${data.users.length})`, non_lu: `Non lu (${data.users.length - read.length})`, lu: `Lu (${read.length})` }, filter, (v) => { filter = roles.includes(v) ? v : 'tous'; renderUsers(); })),
             listEl),
           h('p.tiny.muted.mt-s', null, 'Seules les attestations de la version en vigueur sont comptabilisées.'));

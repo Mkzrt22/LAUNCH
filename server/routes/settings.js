@@ -96,6 +96,12 @@ router.put('/settings', requirePerm('settings.manage'), (req, res) => {
     }, { ...getSettings().security, ...body.security });
     setSetting('security', v); changed.push('security');
   }
+  if (body.notifications !== undefined) {
+    const v = validate({
+      show_details: { type: 'bool', required: true, label: 'Détail dans les notifications' },
+    }, { ...getSettings().notifications, ...body.notifications });
+    setSetting('notifications', v); changed.push('notifications');
+  }
   audit(req, 'update', 'settings', null, { keys: changed });
   broadcast('settings', {});
   res.json(getSettings());

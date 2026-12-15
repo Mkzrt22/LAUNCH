@@ -257,7 +257,7 @@ export default async function surveillance(ctx) {
       h('div.stack.gap-s', null,
         h('div.row.gap-s', null,
           h('span.hydra-total', { class: { 'text-danger': ratio < 0.5, 'text-warning': ratio >= 0.5 && ratio < 0.8, 'text-success': ratio >= 1 } }, `${num(total, 0)} mL`),
-          h('div.grow', null, progress(total, target, ratio >= 1 ? 'success' : ratio < 0.5 ? 'danger' : 'warning')),
+          h('div.grow', null, progress(total, target, ratio >= 1 ? 'success' : ratio < 0.5 ? 'danger' : 'warning', 'Hydratation du jour')),
           h('span.tiny.muted.nowrap', null, `${Math.round(ratio * 100)} %`)),
         h('div.quick-buttons', null,
           [50, 100, 150, 200, 250].map((ml) => h('button', {
@@ -344,7 +344,7 @@ export default async function surveillance(ctx) {
     }
   }
   function constantsTable(list) {
-    return h('div.table-wrap', null, h('table.table.constants-table', null,
+    return h('div.table-wrap', { attrs: { tabindex: '0' } }, h('table.table.constants-table', null,
       h('thead', null, h('tr', null, h('th', null, 'Résident'), CONST_COLS.map(([, l]) => h('th.center', null, l)), h('th'))),
       h('tbody', null, list.map((r) => {
         const last = (type) => [...r.entries].reverse().find((e) => e.type === type);

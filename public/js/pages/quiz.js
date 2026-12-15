@@ -39,7 +39,7 @@ export default async function quizPage(ctx) {
           h('div.row.between.small', null,
             h('span.strong', null, `Question ${index + 1} sur ${n}`),
             h('span.muted', null, `${answered} / ${n} répondue(s)`)),
-          progress(index + 1, n, 'primary'),
+          progress(index + 1, n, 'primary', 'Avancement du quiz'),
           h('h2.quiz-question', { attrs: { id: 'quiz-q' } }, q.q),
           h('div.quiz-choices', { attrs: { role: 'radiogroup', 'aria-labelledby': 'quiz-q' } },
             q.choices.map((c, i) => h('button.quiz-choice', {

@@ -21,10 +21,10 @@ export const DEFAULT_SETTINGS = {
   },
   shifts: [
     { code: 'M', label: 'Matin', start: '06:45', end: '14:15', color: '#e8a317', kind: 'travail' },
-    { code: 'S', label: 'Soir', start: '13:45', end: '21:15', color: '#3f7fd8', kind: 'travail' },
+    { code: 'S', label: 'Soir', start: '13:45', end: '21:15', color: '#2f6fc6', kind: 'travail' },
     { code: 'N', label: 'Nuit', start: '21:00', end: '07:00', color: '#5b4b9a', kind: 'travail' },
-    { code: 'J', label: 'Journée', start: '08:30', end: '16:30', color: '#2f9e6e', kind: 'travail' },
-    { code: 'F', label: 'Formation', start: '09:00', end: '17:00', color: '#0f8b8d', kind: 'formation' },
+    { code: 'J', label: 'Journée', start: '08:30', end: '16:30', color: '#23845a', kind: 'travail' },
+    { code: 'F', label: 'Formation', start: '09:00', end: '17:00', color: '#0b7a7c', kind: 'formation' },
     { code: 'R', label: 'Repos', color: '#b7c3c9', kind: 'repos' },
     { code: 'CA', label: 'Congés', color: '#8bc34a', kind: 'absence' },
     { code: 'MA', label: 'Arrêt maladie', color: '#e57373', kind: 'absence' },
@@ -53,6 +53,11 @@ export const DEFAULT_SETTINGS = {
   security: {
     idle_lock_minutes: 10,
     transmission_edit_hours: 24,
+  },
+  notifications: {
+    // Afficher le détail (motif d'alerte, extrait de message) dans les notifications push.
+    // Désactivé par défaut : l'écran verrouillé d'un téléphone peut être vu par d'autres personnes.
+    show_details: false,
   },
 };
 

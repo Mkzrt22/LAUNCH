@@ -6,6 +6,7 @@ import { purgeExpiredSessions } from './lib/auth.js';
 import { runPeriodicChecks } from './lib/alerts.js';
 import { closeAll } from './lib/events.js';
 import { ensureInitialData } from './db/seed.js';
+import { startScheduler, stopScheduler } from './lib/scheduler.js';
 
 open();
 await ensureInitialData();
@@ -30,10 +31,13 @@ const periodic = setInterval(() => {
   }
 }, config.periodicCheckMinutes * 60 * 1000);
 setTimeout(() => { try { runPeriodicChecks(); } catch (e) { console.error(e); } }, 2000).unref();
+// Rappels (agenda, surveillances) : vérifiés chaque minute
+startScheduler();
 
 function shutdown(signal) {
   console.log(`\n[${signal}] arrêt en cours…`);
   clearInterval(periodic);
+  stopScheduler();
   closeAll();
   server.close(() => {
     close();

@@ -36,7 +36,6 @@ function residentCard(r) {
   return h('a.card.card-link.resident-card', {
     href: `#/residents/${r.id}`,
     class: { 'is-inactive': ['sorti', 'decede'].includes(r.status), 'has-critical': r.alert_rank === 2 },
-    attrs: { 'aria-label': `${civ} ${r.last_name} ${r.first_name}, chambre ${r.room || 'non renseignée'}` },
   },
   roomBadge(r.room, 'avatar-lg'),
   h('div.resident-card-main', null,

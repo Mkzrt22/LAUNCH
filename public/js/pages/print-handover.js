@@ -1,4 +1,4 @@
-// Fiche de relève imprimable : transmissions, soins non réalisés, événements et alertes d'une journée.
+// Fiche de relève imprimable : alertes, transmissions, soins non réalisés, rendez-vous et événements d'une journée.
 import { h, icon, mount } from '../core/dom.js';
 import { state, label, sectorName } from '../core/store.js';
 import { api } from '../core/api.js';
@@ -9,7 +9,7 @@ import { setQuery } from '../core/router.js';
 export default async function printHandover(ctx) {
   ctx.setTitle('Fiche de relève');
   const f = { date: ctx.query.date || careDate(), sector: ctx.query.sector ? Number(ctx.query.sector) : state.sector };
-  const pageEl = h('div.print-page.handover');
+  const pageEl = h('div.print-page.handover', { attrs: { tabindex: '0' } });
   const est = state.settings?.establishment || {};
 
   async function load() {
@@ -22,6 +22,16 @@ export default async function printHandover(ctx) {
       mount(pageEl, errorBox(err, load));
     }
   }
+
+  const apptTable = (list) => h('table', null,
+    h('thead', null, h('tr', null, h('th', null, 'Heure'), h('th', null, 'Résident'), h('th', null, 'Rendez-vous'), h('th', null, 'Transport / préparation'), h('th', null, 'Statut'))),
+    h('tbody', null, list.map((a) => h('tr', null,
+      h('td.nowrap', null, a.time || 'Journée', a.departure_time ? h('div.tiny', null, `départ ${a.departure_time}`) : null),
+      h('td', null, resLabel(a)),
+      h('td', null, h('strong', null, a.title), h('div.tiny', null, [label('appointment_kinds', a.kind), a.practitioner, a.location].filter(Boolean).join(' · '))),
+      h('td', null, a.transport && a.transport !== 'aucun' ? label('appointment_transports', a.transport) : '',
+        Object.keys(a.prep || {}).length ? h('div.tiny', null, Object.keys(a.prep).map((k) => `${a.prep[k] ? '☑' : '☐'} ${label('appointment_prep', k)}`).join(' · ')) : null),
+      h('td', null, label('appointment_status', a.status), a.outcome ? h('div.tiny', null, a.outcome) : null)))));
 
   const resLabel = (x) => (x.resident_id || x.room || x.resident_room ? `${x.resident_room ?? x.room ?? ''} — ${residentName(x, { civility: false })}` : 'Général');
 
@@ -79,6 +89,14 @@ export default async function printHandover(ctx) {
           h('td', null, n.author)))))
         : h('p', null, 'Tous les soins validés ont été réalisés (les soins non validés n\'apparaissent pas ici).'),
 
+      h('h2', null, `Rendez-vous du jour (${(d.appointments || []).length})`),
+      d.appointments?.length ? apptTable(d.appointments) : h('p', null, 'Aucun rendez-vous ce jour.'),
+      d.tomorrow?.length ? [
+        h('h2', null, `Rendez-vous du lendemain (${d.tomorrow.length})`),
+        d.tomorrow.some((a) => 'a_jeun' in a.prep) ? h('p', null, h('strong', null, 'À jeun à partir de minuit : '),
+          d.tomorrow.filter((a) => 'a_jeun' in a.prep).map((a) => `ch. ${a.resident_room || '–'} ${residentName(a, { civility: false })}`).join(', '), '.') : null,
+        apptTable(d.tomorrow)] : null,
+
       h('h2', null, `Événements indésirables (${d.incidents.length})`),
       d.incidents.length ? h('table', null,
         h('thead', null, h('tr', null, h('th', null, 'Heure'), h('th', null, 'Type'), h('th', null, 'Résident'), h('th', null, 'Description'))),
@@ -94,7 +112,7 @@ export default async function printHandover(ctx) {
       h('footer.handover-foot', null, 'Document confidentiel — contient des données de santé couvertes par le secret professionnel. Ne pas laisser à la vue des visiteurs ; à détruire après usage.'));
   }
 
-  const dateInput = h('input.input', { type: 'date', value: f.date, max: today(), onChange: (e) => { if (!e.target.value) return; f.date = e.target.value; setQuery({ date: f.date }); load(); } });
+  const dateInput = h('input.input', { type: 'date', value: f.date, max: today(), attrs: { 'aria-label': 'Journée de soins' }, onChange: (e) => { if (!e.target.value) return; f.date = e.target.value; setQuery({ date: f.date }); load(); } });
   const toolbar = h('div.print-toolbar.wrap', null,
     h('a.btn', { href: '#/transmissions' }, icon('arrow-left', 'icon-sm'), 'Retour'),
     dateInput,

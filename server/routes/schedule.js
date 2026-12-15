@@ -6,6 +6,15 @@ import { audit } from '../lib/audit.js';
 import { broadcast } from '../lib/events.js';
 import { validate, idParam, isDate } from '../lib/validate.js';
 import { HttpError, nowIso, localDate, addDays, monthDays, daysBetween } from '../lib/util.js';
+import { notify, usersWithPerm } from '../lib/notify.js';
+
+/** 'YYYY-MM-DD' → « lun. 21 déc. » */
+const frDay = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+const firstName = (id) => {
+  const u = q.get('SELECT first_name, last_name FROM users WHERE id = ?', id);
+  return u ? `${u.first_name} ${u.last_name.charAt(0)}.` : 'Un(e) collègue';
+};
+const SWAP_URL = '/#/planning?tab=echanges';
 
 const router = Router();
 
@@ -64,10 +73,17 @@ router.put('/', requirePerm('schedule.manage'), (req, res) => {
   };
   const now = nowIso();
   let count = 0;
+  const changed = new Map(); // user_id → dates modifiées (à venir)
+  const horizon = addDays(localDate(), 30);
   q.tx(() => {
     for (const raw of body.entries) {
       const e = validate(entrySchema, raw);
       if (e.shift_code && !codes.includes(e.shift_code)) throw new HttpError(400, `Code de poste inconnu : ${e.shift_code}`);
+      const before = q.get('SELECT shift_code FROM schedule WHERE user_id = ? AND date = ?', e.user_id, e.date)?.shift_code || null;
+      if (before !== (e.shift_code || null) && e.date >= localDate() && e.date <= horizon && e.user_id !== req.user.id) {
+        if (!changed.has(e.user_id)) changed.set(e.user_id, []);
+        changed.get(e.user_id).push(e.date);
+      }
       if (!e.shift_code) {
         q.run('DELETE FROM schedule WHERE user_id = ? AND date = ?', e.user_id, e.date);
       } else {
@@ -83,6 +99,16 @@ router.put('/', requirePerm('schedule.manage'), (req, res) => {
   });
   audit(req, 'update', 'schedule', null, { count });
   broadcast('schedule', {});
+  for (const [uid, dates] of changed) {
+    dates.sort();
+    const list = dates.slice(0, 4).map(frDay).join(', ') + (dates.length > 4 ? '…' : '');
+    notify([uid], 'schedule', {
+      title: 'Votre planning a été modifié',
+      body: `${dates.length > 1 ? `${dates.length} jours modifiés` : 'Jour modifié'} : ${list}`,
+      url: '/#/planning',
+      tag: 'schedule',
+    }, { ttl: 72 * 3600, topic: 'schedule' });
+  }
   res.json({ ok: true, count });
 });
 
@@ -116,6 +142,14 @@ router.post('/pattern', requirePerm('schedule.manage'), (req, res) => {
   });
   audit(req, 'pattern', 'schedule', body.user_id, { start: body.start_date, end: body.end_date, pattern: body.pattern.join(' ') });
   broadcast('schedule', {});
+  if (count && body.user_id !== req.user.id && body.end_date >= localDate()) {
+    notify([body.user_id], 'schedule', {
+      title: 'Votre planning a été mis à jour',
+      body: `Roulement appliqué du ${frDay(body.start_date)} au ${frDay(body.end_date)}`,
+      url: '/#/planning',
+      tag: 'schedule',
+    }, { ttl: 72 * 3600, topic: 'schedule' });
+  }
   res.json({ ok: true, count });
 });
 
@@ -156,6 +190,12 @@ router.post('/swaps', requirePerm('swaps.request'), (req, res) => {
   const id = q.insert('swap_requests', { ...body, requester_id: req.user.id, status: 'en_attente', created_at: nowIso() });
   audit(req, 'create', 'swap_request', id);
   broadcast('swap', { id }, { userIds: [body.target_user_id] });
+  notify([body.target_user_id], 'swap', {
+    title: "Demande d'échange de poste",
+    body: `${firstName(req.user.id)} vous propose un échange (${frDay(body.requester_date)}${body.target_date !== body.requester_date ? ` ↔ ${frDay(body.target_date)}` : ''})`,
+    url: SWAP_URL,
+    tag: `swap-${id}`,
+  }, { ttl: 72 * 3600 });
   res.status(201).json(q.get(`${SWAP_SELECT} WHERE sw.id = ?`, id));
 });
 
@@ -170,6 +210,20 @@ router.post('/swaps/:id/respond', (req, res) => {
   audit(req, body.accept ? 'accept' : 'refuse', 'swap_request', id);
   broadcast('swap', { id }, { userIds: [sw.requester_id] });
   if (body.accept) broadcast('swap', { id }, { perm: 'swaps.decide' });
+  notify([sw.requester_id], 'swap', {
+    title: body.accept ? 'Échange accepté' : 'Échange refusé',
+    body: `${firstName(req.user.id)} a ${body.accept ? 'accepté — en attente de validation par l\'encadrement' : 'refusé votre demande'} (${frDay(sw.requester_date)})`,
+    url: SWAP_URL,
+    tag: `swap-${id}`,
+  }, { ttl: 72 * 3600 });
+  if (body.accept) {
+    notify(usersWithPerm('swaps.decide'), 'swap', {
+      title: 'Échange de postes à valider',
+      body: `${firstName(sw.requester_id)} et ${firstName(sw.target_user_id)} (${frDay(sw.requester_date)})`,
+      url: SWAP_URL,
+      tag: `swap-${id}`,
+    }, { ttl: 72 * 3600 });
+  }
   res.json(q.get(`${SWAP_SELECT} WHERE sw.id = ?`, id));
 });
 
@@ -208,6 +262,12 @@ router.post('/swaps/:id/decide', requirePerm('swaps.decide'), (req, res) => {
   audit(req, body.approve ? 'approve' : 'reject', 'swap_request', id);
   broadcast('swap', { id }, { userIds: [sw.requester_id, sw.target_user_id] });
   if (body.approve) broadcast('schedule', {});
+  notify([sw.requester_id, sw.target_user_id], 'swap', {
+    title: body.approve ? 'Échange validé' : "Échange refusé par l'encadrement",
+    body: body.approve ? `Votre planning est mis à jour (${frDay(sw.requester_date)}${sw.target_date !== sw.requester_date ? ` ↔ ${frDay(sw.target_date)}` : ''})` : `Échange du ${frDay(sw.requester_date)}${body.note ? ` : ${body.note.slice(0, 100)}` : ''}`,
+    url: SWAP_URL,
+    tag: `swap-${id}`,
+  }, { ttl: 72 * 3600 });
   res.json(q.get(`${SWAP_SELECT} WHERE sw.id = ?`, id));
 });
 
@@ -220,6 +280,12 @@ router.post('/swaps/:id/cancel', (req, res) => {
   q.run("UPDATE swap_requests SET status = 'annulee' WHERE id = ?", id);
   audit(req, 'cancel', 'swap_request', id);
   broadcast('swap', { id }, { userIds: [sw.target_user_id] });
+  notify([sw.target_user_id], 'swap', {
+    title: "Demande d'échange annulée",
+    body: `${firstName(req.user.id)} a annulé sa demande (${frDay(sw.requester_date)})`,
+    url: SWAP_URL,
+    tag: `swap-${id}`,
+  }, { ttl: 24 * 3600 });
   res.json({ ok: true });
 });
 

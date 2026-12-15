@@ -5,7 +5,7 @@
 
 /* ── Éléments communs ─────────────────────────────────────────────── */
 .shift-chip { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; font-size: 0.92rem; }
-.shift-chip-code { display: inline-grid; place-items: center; min-width: 1.9rem; height: 1.9rem; padding: 0 0.3rem; border-radius: 8px; background: var(--shift-color, var(--primary)); color: #fff; font-weight: 750; font-size: 0.82rem; }
+.shift-chip-code { display: inline-grid; place-items: center; min-width: 1.9rem; height: 1.9rem; padding: 0 0.3rem; border-radius: 8px; background: var(--shift-color, var(--primary)); color: var(--shift-text, #fff); font-weight: 750; font-size: 0.82rem; }
 .date-nav { flex-wrap: nowrap; }
 .date-nav-label { text-align: center; min-width: 7.5rem; line-height: 1.15; }
 .day-title { font-size: 0.95rem; font-weight: 700; color: var(--text-2); margin: 0.75rem 0 0; }

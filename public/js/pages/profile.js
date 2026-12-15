@@ -6,9 +6,10 @@ import {
   field, segmented, switchInput, withLoading, badge, avatar, pageHeader, ok, fail, toast, select, empty,
 } from '../core/ui.js';
 import {
-  today, addDays, shortDate, dateTime, relative, userName, plural, dayLabel, isoDay, date as frDate,
+  today, addDays, shortDate, dateTime, relative, userName, plural, dayLabel, isoDay, date as frDate, readableColors,
 } from '../core/format.js';
 import { applyPreferences, logout, setSector } from '../app.js';
+import { notificationsCard } from '../components/notifications-card.js';
 
 const APP_VERSION = '1.0.0';
 
@@ -139,7 +140,7 @@ export default async function profile(ctx) {
         const def = shiftDef(entry?.shift_code);
         const title = d === today() || d === addDays(today(), 1) ? dayLabel(d) : shortDate(d);
         if (!entry) return h('div.my-shift.unplanned', null, h('div.d', null, title), h('div.s', null, 'Non planifié'));
-        return h('div.my-shift', { style: { background: def?.color || '#607d8b' }, class: { today: d === today() } },
+        return h('div.my-shift', { style: readableColors(def?.color || '#607d8b'), class: { today: d === today() } },
           h('div.d', null, title),
           h('div.s', null, def?.label || entry.shift_code),
           def?.start ? h('div.tiny', null, `${def.start} – ${def.end}`) : null,
@@ -251,6 +252,7 @@ export default async function profile(ctx) {
     pageHeader('Mon profil', `Connecté(e) en tant que ${userName(u)}`),
     h('div.stack.gap-m', null,
       infoCard,
+      notificationsCard(),
       prefCard,
       card('Mon planning — 14 prochains jours', 'calendar', planningBody),
       card('Mes résultats de formation', 'award', quizBody),

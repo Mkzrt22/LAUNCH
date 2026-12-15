@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import config from './config.js';
 import { authenticate, requireAuth } from './lib/auth.js';
 import { securityHeaders, csrfGuard, rateLimit } from './lib/security.js';
+import { staticFiles, compressApi, staticImportGraph } from './lib/static.js';
 import { sseHandler } from './lib/events.js';
 import { HttpError } from './lib/util.js';
 import { getSettings, q } from './db/index.js';
@@ -28,6 +29,8 @@ import dashboardRoutes from './routes/dashboard.js';
 import settingsRoutes from './routes/settings.js';
 import auditRoutes from './routes/audit.js';
 import exportsRoutes from './routes/exports.js';
+import pushRoutes from './routes/push.js';
+import agendaRoutes from './routes/agenda.js';
 
 export function createApp() {
   const app = express();
@@ -41,6 +44,7 @@ export function createApp() {
 
   // Aucune réponse de l'API ne doit être mise en cache par un intermédiaire (données de santé)
   app.use('/api', (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+  app.use('/api', compressApi());
 
   // ── Routes publiques ────────────────────────────────────────────────
   app.get('/api/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
@@ -72,6 +76,8 @@ export function createApp() {
   api.use('/quizzes', quizRoutes);
   api.use('/audit', auditRoutes);
   api.use('/exports', exportsRoutes);
+  api.use('/push', pushRoutes);
+  api.use('/agenda', agendaRoutes);
   api.use('/', settingsRoutes);
   api.use('/', dashboardRoutes);
   app.use('/api', api);
@@ -88,14 +94,9 @@ export function createApp() {
     res.send(swCache);
   });
 
-  app.use(express.static(config.publicDir, {
-    index: 'index.html',
-    setHeaders(res, filePath) {
-      // Toujours revalider : les mises à jour de l'application sont gérées par le service worker
-      res.set('Cache-Control', 'no-cache');
-      if (filePath.endsWith('sw.js')) res.set('Service-Worker-Allowed', '/');
-      if (filePath.endsWith('.webmanifest')) res.type('application/manifest+json');
-    },
+  app.use(staticFiles(config.publicDir, {
+    dev: !config.isProd,
+    transform: { '/index.html': injectModulePreloads },
   }));
 
   // ── Gestion des erreurs ─────────────────────────────────────────────
@@ -124,6 +125,14 @@ function listAssets(dir, base = '') {
     else if (!['/sw.js'].includes(rel) && !entry.name.startsWith('.')) out.push(rel);
   }
   return out;
+}
+
+// Précharge les modules importés statiquement par l'application : le navigateur les télécharge
+// en parallèle au lieu de les découvrir un par un.
+function injectModulePreloads(html) {
+  const modules = staticImportGraph(config.publicDir, 'js/app.js').filter((m) => m !== 'js/app.js');
+  const links = modules.map((m) => `  <link rel="modulepreload" href="/${m}">`).join('\n');
+  return html.replace('</head>', `${links}\n</head>`);
 }
 
 function buildServiceWorker() {

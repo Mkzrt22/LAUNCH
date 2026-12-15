@@ -5,7 +5,7 @@ import { api } from '../core/api.js';
 import { setQuery } from '../core/router.js';
 import { refreshBadges } from '../core/realtime.js';
 import {
-  today, addDays, shortDate, longDate, dayLabel, dateFromStr, relative, userName, num, nowTime, plural,
+  today, addDays, shortDate, longDate, dayLabel, dateFromStr, relative, userName, num, nowTime, plural, readableColors,
 } from '../core/format.js';
 import {
   pageHeader, tabs, empty, errorBox, loadingPage, avatar, badge, count, modal, field, select, checkbox,
@@ -38,13 +38,6 @@ const shiftName = (code) => (code ? shiftDef(code)?.label || code : 'Non planifi
 const shiftHoursText = (def) => (def?.start && def?.end ? `${def.start} – ${def.end}` : '');
 
 /** Couleur de texte lisible sur un fond donné */
-function textOn(hex) {
-  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
-  if (!m) return '#fff';
-  const [r, g, b] = m.slice(1).map((x) => parseInt(x, 16) / 255);
-  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return lum > 0.62 ? '#17302b' : '#fff';
-}
 
 /** Durée (en heures) d'un poste, nuit comprise */
 function shiftHours(code) {
@@ -60,7 +53,7 @@ function shiftHours(code) {
 function swatch(code) {
   if (!code || code === '-') return h('span.shift-swatch.none', { attrs: { title: code === '-' ? 'Jour inchangé' : 'Non planifié' } }, '–');
   const color = shiftColor(code);
-  return h('span.shift-swatch', { style: { background: color, color: textOn(color) }, attrs: { title: shiftName(code) } }, code);
+  return h('span.shift-swatch', { style: readableColors(color), attrs: { title: shiftName(code) } }, code);
 }
 
 function shiftTag(code) {
@@ -196,7 +189,7 @@ export default async function planningPage(ctx) {
       const def = shiftDef(next.shift_code);
       const color = shiftColor(next.shift_code);
       nextCard = h('div.card.next-shift', null,
-        h('div.next-shift-badge', { style: { background: color, color: textOn(color) } }, next.shift_code),
+        h('div.next-shift-badge', { style: readableColors(color) }, next.shift_code),
         h('div.next-shift-main', null,
           h('div.tiny.muted.uppercase', null, next.date === t ? 'Poste du jour' : 'Prochain poste'),
           h('div.next-shift-title', null, `${def?.label || next.shift_code} · ${dayLabel(next.date)}`),
@@ -228,7 +221,7 @@ export default async function planningPage(ctx) {
       const swappable = canSwap && code && isWork(code);
       const props = {
         class: { today: d === t, 'no-shift': !code, weekend: isWeekend(d) },
-        style: code ? { background: color, color: textOn(color) } : null,
+        style: code ? readableColors(color) : null,
         attrs: { title: `${longDate(d)} : ${shiftName(code)}${e?.note ? ` (${e.note})` : ''}${swappable ? ' — cliquer pour proposer un échange' : ''}` },
       };
       const children = [
@@ -375,7 +368,7 @@ export default async function planningPage(ctx) {
         }),
         h('td.total'))));
 
-      return h('div.planning-wrap', null, h('table.planning', null, head, body, foot));
+      return h('div.planning-wrap', { attrs: { tabindex: '0' } }, h('table.planning', null, head, body, foot));
     }
 
     function userRow(u, dayClass) {
@@ -392,8 +385,8 @@ export default async function planningPage(ctx) {
           const title = `${u.first_name} ${u.last_name} — ${shortDate(d)} : ${shiftName(code)}${e?.note ? ` (${e.note})` : ''}`;
           const props = {
             class: { 'shift-cell': true, empty: !code, editable: manage, 'has-note': !!e?.note },
-            style: code ? { background: color, color: textOn(color) } : null,
-            attrs: { title, 'aria-label': title },
+            style: code ? readableColors(color) : null,
+            attrs: { title, 'aria-label': code ? `${code} — ${title}` : title },
           };
           const cell = manage
             ? h('button', { type: 'button', ...props, onClick: () => editCell(u, d) }, code || '')
@@ -573,7 +566,7 @@ export default async function planningPage(ctx) {
         h('div.row.wrap.between', null, badge(lbl, tone, ic), h('span.tiny.muted', null, `Demandée ${relative(s.created_at)}`)),
         h('div.swap-legs', null,
           leg(s.requester_name, isRequester, s.requester_date, s.requester_shift),
-          h('span.swap-arrow', { attrs: { 'aria-label': 'échange avec' } }, icon('repeat')),
+          h('span.swap-arrow', { attrs: { role: 'img', 'aria-label': 'échange avec' } }, icon('repeat')),
           leg(s.target_name, isTarget, s.target_date, s.target_shift)),
         s.reason ? h('div.small', null, h('span.muted', null, 'Motif : '), s.reason) : null,
         s.decision_note ? h('div.small', null, h('span.muted', null, 'Note de l\'encadrement : '), s.decision_note) : null,

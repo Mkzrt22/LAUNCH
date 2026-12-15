@@ -112,7 +112,7 @@ export default async function tournee(ctx) {
       h('div.row.between.mb-s', null,
         h('span.strong', null, `${total.done} soin${total.done > 1 ? 's' : ''} validé${total.done > 1 ? 's' : ''} sur ${total.planned}`),
         h('span.small.muted', null, `${Math.round((total.done / total.planned) * 100)} %`)),
-      progress(total.done, total.planned, total.done === total.planned ? 'success' : ''))) : null);
+      progress(total.done, total.planned, total.done === total.planned ? 'success' : '', 'Soins validés'))) : null);
   }
 
   function renderList() {
@@ -152,7 +152,12 @@ export default async function tournee(ctx) {
           h('a.strong', { href: `#/residents/${r.id}` }, residentName(r, { civility: false })),
           h('div.row.wrap.gap-xs.mt-xs', null, riskBadges(r, { compact: true }),
             info.map((t) => h('span.tiny.muted.info-pill', null, t)),
-            r.allergies ? h('span.badge.badge-danger', { attrs: { title: r.allergies } }, icon('alert', 'icon-sm'), 'Allergie') : null)),
+            r.allergies ? h('span.badge.badge-danger', { attrs: { title: r.allergies } }, icon('alert', 'icon-sm'), 'Allergie') : null,
+            (g.appointments || []).filter((a) => a.status === 'prevu').map((a) => [
+              a.fasting ? h('span.badge.badge-warning', { attrs: { title: `À jeun : ${a.title}` } }, icon('alert-triangle', 'icon-sm'), 'À jeun') : null,
+              h('a.badge.badge-info', { href: '#/agenda', attrs: { title: `${a.title}${a.time ? ` à ${a.time}` : ''}` } }, icon('calendar-check', 'icon-sm'),
+                a.end_date && a.date < data.date ? 'Absent(e)' : a.departure_time ? `Départ ${a.departure_time}` : a.time ? `RDV ${a.time}` : 'RDV'),
+            ]))),
         h('div.row.gap-xs.care-resident-actions', null,
           can('transmissions.write') ? h('button.btn.btn-icon.btn-ghost', { attrs: { 'aria-label': 'Transmission', title: 'Nouvelle transmission' }, onClick: () => openTransmissionForm({ resident_id: r.id }) }, icon('edit')) : null,
           can('observations.write') ? h('button.btn.btn-icon.btn-ghost', { attrs: { 'aria-label': 'Surveillance', title: 'Saisir une surveillance' }, onClick: () => openObservationForm({ resident_id: r.id }) }, icon('activity')) : null,

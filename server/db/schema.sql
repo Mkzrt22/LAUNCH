@@ -413,3 +413,62 @@ CREATE TABLE IF NOT EXISTS audit_log (
 );
 CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_at);
 CREATE INDEX IF NOT EXISTS idx_audit_entity ON audit_log(entity, entity_id);
+
+-- Notifications push : un abonnement par appareil (navigateur) et par utilisateur
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  endpoint        TEXT NOT NULL UNIQUE,
+  p256dh          TEXT NOT NULL,
+  auth            TEXT NOT NULL,
+  device_label    TEXT,
+  created_at      TEXT NOT NULL,
+  last_success_at TEXT,
+  last_error      TEXT,
+  fail_count      INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_push_user ON push_subscriptions(user_id);
+
+-- Secrets techniques générés par l'application (jamais renvoyés par l'API des paramètres)
+CREATE TABLE IF NOT EXISTS app_secrets (
+  key        TEXT PRIMARY KEY,
+  value      TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+-- Agenda des résidents : consultations, examens, hospitalisations programmées, sorties, visites
+CREATE TABLE IF NOT EXISTS appointments (
+  id               INTEGER PRIMARY KEY AUTOINCREMENT,
+  resident_id      INTEGER NOT NULL REFERENCES residents(id) ON DELETE CASCADE,
+  kind             TEXT NOT NULL,
+  title            TEXT NOT NULL,
+  practitioner     TEXT,
+  location         TEXT,
+  date             TEXT NOT NULL,              -- 'YYYY-MM-DD' (heure locale)
+  time             TEXT,                       -- 'HH:MM' ; NULL = toute la journée
+  end_date         TEXT,                       -- séjour ou sortie de plusieurs jours
+  end_time         TEXT,
+  departure_time   TEXT,                       -- départ / prise en charge par le transport
+  starts_at        TEXT NOT NULL,              -- ISO UTC (tri)
+  transport        TEXT NOT NULL DEFAULT 'aucun',
+  transport_booked INTEGER NOT NULL DEFAULT 0,
+  escort           TEXT,                       -- accompagnant
+  prep             TEXT NOT NULL DEFAULT '{}', -- JSON { élément de préparation: fait }
+  notes            TEXT,
+  status           TEXT NOT NULL DEFAULT 'prevu' CHECK (status IN ('prevu','fait','annule')),
+  outcome          TEXT,                       -- retour, compte rendu
+  cancel_reason    TEXT,
+  remind_minutes   INTEGER,                    -- rappel N minutes avant le départ (NULL = aucun)
+  remind_at        TEXT,                       -- ISO UTC calculé
+  reminders        TEXT NOT NULL DEFAULT '{}', -- JSON : rappels déjà envoyés
+  series_id        TEXT,
+  created_by       INTEGER REFERENCES users(id),
+  created_at       TEXT NOT NULL,
+  updated_by       INTEGER REFERENCES users(id),
+  updated_at       TEXT NOT NULL,
+  done_by          INTEGER REFERENCES users(id),
+  done_at          TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_appointments_date ON appointments(date);
+CREATE INDEX IF NOT EXISTS idx_appointments_resident ON appointments(resident_id, date);
+CREATE INDEX IF NOT EXISTS idx_appointments_remind ON appointments(status, remind_at);

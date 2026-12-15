@@ -180,3 +180,31 @@ export function inputToIso(value) {
 }
 
 export { pad };
+
+// ── Couleurs lisibles (contraste WCAG AA ≥ 4,5:1) ─────────────────────
+// Les couleurs des postes et des secteurs sont choisies par l'établissement : on choisit le
+// texte (blanc ou foncé) le plus lisible et, si besoin, on assombrit légèrement le fond.
+const DARK_TEXT = '#0b1f1b';
+const linear = (c) => { const v = c / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+const luminance = ([r, g, b]) => 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+const DARK_L = luminance([11, 31, 27]);
+
+export function contrastRatio(hexA, hexB) {
+  const rgb = (hex) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex); return [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)); };
+  const [a, b] = [luminance(rgb(hexA)), luminance(rgb(hexB))].sort((x, y) => y - x);
+  return (a + 0.05) / (b + 0.05);
+}
+
+/** { background, color } lisibles pour un fond coloré quelconque. */
+export function readableColors(hex, fallback = '#607d8b') {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || '') || /^#?([0-9a-f]{6})$/i.exec(fallback);
+  const rgb = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16));
+  const L = luminance(rgb);
+  const onWhite = 1.05 / (L + 0.05);
+  const onDark = (L + 0.05) / (DARK_L + 0.05);
+  if (onDark >= 4.5 && onDark >= onWhite) return { background: `#${m[1].toLowerCase()}`, color: DARK_TEXT };
+  let k = 1;
+  while (1.05 / (luminance(rgb.map((c) => c * k)) + 0.05) < 4.6 && k > 0.2) k -= 0.03;
+  const bg = `#${rgb.map((c) => Math.round(c * k).toString(16).padStart(2, '0')).join('')}`;
+  return { background: bg, color: '#fff' };
+}

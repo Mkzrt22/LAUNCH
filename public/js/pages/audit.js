@@ -37,6 +37,10 @@ const ACTIONS = {
   refuse: ['Échange refusé', 'neutral'],
   approve: ['Échange validé', 'success'],
   reject: ['Échange rejeté', 'warning'],
+  complete: ['Rendez-vous réalisé', 'success'],
+  reopen: ['Réouverture', 'neutral'],
+  subscribe: ['Notifications activées', 'neutral'],
+  unsubscribe: ['Notifications désactivées', 'neutral'],
 };
 
 const ENTITIES = {
@@ -63,6 +67,8 @@ const ENTITIES = {
   message: 'Message',
   channel: 'Fil de discussion',
   quiz: 'Quiz',
+  appointment: 'Rendez-vous (agenda)',
+  push: 'Notifications (appareil)',
 };
 
 const DETAIL_KEYS = {
@@ -157,7 +163,7 @@ export default async function auditPage(ctx) {
       mount(pager);
       return;
     }
-    mount(result, h('div.table-wrap', null, h('table.table.rtable.audit-table', null,
+    mount(result, h('div.table-wrap', { attrs: { tabindex: '0' } }, h('table.table.rtable.audit-table', null,
       h('thead', null, h('tr', null, ['Date et heure', 'Utilisateur', 'Action', 'Objet', 'Identifiant', 'Détails', 'Adresse IP'].map((t) => h('th', { attrs: { scope: 'col' } }, t)))),
       h('tbody', null, rows.map((r) => {
         const details = detailsText(r.details);

@@ -10,7 +10,11 @@ const RISK = { 0: 'faible', 1: 'modéré', 2: 'élevé' };
 
 export default async function printDluPage(ctx) {
   const id = Number(ctx.params.id);
-  const r = await api.get(`/residents/${id}`);
+  const rdvId = Number(ctx.query.rdv) || null;
+  const [r, rdv] = await Promise.all([
+    api.get(`/residents/${id}`),
+    rdvId ? api.get(`/agenda/${rdvId}`).catch(() => null) : null,
+  ]);
   ctx.setTitle(`DLU — ${residentName(r, { civility: false })}`);
   const RO = state.meta.resident_options;
   const T = state.meta.observation_types;
@@ -38,6 +42,18 @@ export default async function printDluPage(ctx) {
         est.phone ? h('div', null, `Tél. : ${est.phone}`) : null,
         est.on_call_phone ? h('div', null, `Astreinte / IDE : ${est.on_call_phone}`) : null,
         est.finess ? h('div', null, `FINESS : ${est.finess}`) : null)),
+
+    rdv && rdv.resident_id === id ? h('section.dlu-rdv', null,
+      h('h2', null, 'Motif du déplacement'),
+      h('div.print-grid', null,
+        item('Rendez-vous', `${label('appointment_kinds', rdv.kind)} — ${rdv.title}`),
+        item('Date et heure', `${date(rdv.date)}${rdv.time ? ` à ${rdv.time}` : ''}${rdv.end_date ? ` (retour prévu le ${date(rdv.end_date)})` : ''}`),
+        item('Praticien / service', rdv.practitioner),
+        item('Lieu', rdv.location),
+        item('Transport', rdv.transport && rdv.transport !== 'aucun' ? label('appointment_transports', rdv.transport) : null),
+        item('Accompagnant', rdv.escort),
+        'a_jeun' in rdv.prep ? item('À jeun', 'OUI', 'warn') : null,
+        rdv.notes ? item('Consignes', rdv.notes) : null)) : null,
 
     h('section', null,
       h('h2', null, 'Identité du résident'),

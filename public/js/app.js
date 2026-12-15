@@ -8,6 +8,7 @@ import * as realtime from './core/realtime.js';
 import * as idle from './core/idle.js';
 import { toast, count, avatar } from './core/ui.js';
 import { residentName } from './core/format.js';
+import { disablePush, setAppBadge } from './core/push.js';
 
 const app = document.getElementById('app');
 
@@ -17,6 +18,7 @@ router.route('/', P('dashboard'), { title: 'Accueil' });
 router.route('/tournee', P('tournee'), { title: 'Ma tournée' });
 router.route('/residents', P('residents'), { title: 'Résidents' });
 router.route('/residents/:id', P('resident'), { title: 'Dossier résident' });
+router.route('/agenda', P('agenda'), { title: 'Agenda' });
 router.route('/transmissions', P('transmissions'), { title: 'Transmissions' });
 router.route('/surveillance', P('surveillance'), { title: 'Surveillance' });
 router.route('/alertes', P('alerts'), { title: 'Alertes' });
@@ -42,6 +44,7 @@ const NAV = [
   { href: '#/', label: 'Accueil', icon: 'home', match: /^\/$/ },
   { href: '#/tournee', label: 'Ma tournée', icon: 'clipboard-check', match: /^\/tournee/ },
   { href: '#/residents', label: 'Résidents', icon: 'users', match: /^\/residents/ },
+  { href: '#/agenda', label: 'Agenda', icon: 'calendar-check', match: /^\/agenda/ },
   { href: '#/transmissions', label: 'Transmissions', icon: 'file-text', match: /^\/transmissions/, badge: 'transmissions' },
   { href: '#/surveillance', label: 'Surveillance', icon: 'activity', match: /^\/surveillance/ },
   { href: '#/alertes', label: 'Alertes', icon: 'bell', match: /^\/alertes/, badge: 'alerts' },
@@ -93,10 +96,10 @@ function updateNavState() {
     else if (fresh) a.appendChild(fresh);
   }
   const menuBadge = document.getElementById('menu-badge');
-  if (menuBadge) {
-    const n = (state.badges?.alerts || 0) + (state.badges?.messages || 0) + (state.badges?.swaps || 0);
-    menuBadge.replaceChildren(...(n ? [count(n)] : []));
-  }
+  const pending = (state.badges?.alerts || 0) + (state.badges?.messages || 0) + (state.badges?.swaps || 0);
+  if (menuBadge) menuBadge.replaceChildren(...(pending ? [count(pending)] : []));
+  // Pastille sur l'icône de l'application installée
+  setAppBadge(state.user ? pending : 0);
 }
 
 // ── Recherche globale ─────────────────────────────────────────────────
@@ -192,7 +195,7 @@ function renderShell() {
       searchBox(),
       h('div.spacer.hide-mobile'),
       connectionPill(),
-      h('a.btn.btn-ghost.btn-icon', { href: '#/alertes', attrs: { 'aria-label': 'Alertes', title: 'Alertes' }, style: { position: 'relative' } }, icon('bell'),
+      h('a.btn.btn-ghost.btn-icon', { href: '#/alertes', attrs: { title: 'Alertes' }, style: { position: 'relative' } }, icon('bell'), h('span.sr-only', null, 'Alertes'),
         h('span', { id: 'bell-badge', style: { position: 'absolute', top: '2px', right: '0' } })),
       h('a.hide-mobile', { href: '#/profil', attrs: { title: 'Mon profil' } }, avatar(state.user.first_name, state.user.last_name, 'avatar-sm'))),
     h('div', { style: { gridArea: 'main', minWidth: 0 } }, offlineBanner, main),
@@ -202,7 +205,7 @@ function renderShell() {
         a._item = i;
         return a;
       }),
-      h('button', { onClick: openDrawer, attrs: { 'aria-label': 'Plus' } }, icon('grid'), h('span', null, 'Plus'), h('span', { id: 'menu-badge' }))));
+      h('button', { onClick: openDrawer, attrs: { 'aria-haspopup': 'dialog' } }, icon('grid'), h('span', null, 'Plus'), h('span', { id: 'menu-badge' }))));
 
   mount(app, shell);
   const updateBell = () => {
@@ -280,6 +283,9 @@ export async function logout({ locked = false } = {}) {
     if (!okToLeave) return;
     await outbox.clear();
   }
+  // Déconnexion volontaire : cet appareil ne reçoit plus les notifications de ce compte
+  // (indispensable sur une tablette partagée). Le verrouillage automatique les conserve.
+  if (!locked) { try { await disablePush({ silent: true }); } catch { /* ignore */ } }
   try { await api.post('/auth/logout'); } catch { /* hors ligne */ }
   idle.stop();
   realtime.disconnect();
@@ -339,6 +345,14 @@ function registerServiceWorker() {
     });
     setInterval(() => reg.update().catch(() => {}), 30 * 60 * 1000);
   }).catch((e) => console.warn('Service worker non enregistré', e));
+  // Messages du service worker : clic sur une notification, notification reçue
+  navigator.serviceWorker.addEventListener('message', (event) => {
+    const msg = event.data || {};
+    if (msg.type === 'navigate' && typeof msg.hash === 'string' && msg.hash.startsWith('#/')) {
+      if (state.user) location.hash = msg.hash;
+    }
+    if (msg.type === 'push' && state.user) realtime.refreshBadges();
+  });
   let reloading = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (reloading || !updateRequested) return;

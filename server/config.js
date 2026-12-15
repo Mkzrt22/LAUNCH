@@ -36,6 +36,16 @@ export const config = {
   lockMinutes: 15,
   // Intervalle de vérification des règles d'alerte périodiques
   periodicCheckMinutes: 30,
+  // Notifications push (Web Push). Les clés sont générées automatiquement si absentes.
+  vapid: {
+    enabled: bool(env.PUSH_ENABLED, true),
+    publicKey: env.VAPID_PUBLIC_KEY || '',
+    privateKey: env.VAPID_PRIVATE_KEY || '',
+    // Contact de l'exploitant (mailto: ou https:), transmis aux services de push
+    subject: env.VAPID_SUBJECT || '',
+    // Hôtes de services de push supplémentaires autorisés (séparés par des virgules)
+    extraHosts: (env.PUSH_EXTRA_HOSTS || '').split(',').map((s) => s.trim()).filter(Boolean),
+  },
 };
 
 export default config;

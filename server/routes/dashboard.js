@@ -5,6 +5,7 @@ import { requirePerm, can } from '../lib/auth.js';
 import { localDate, addDays, weekdayIndex, currentShift, currentSlot, careDate, localToIso } from '../lib/util.js';
 import { SLOTS } from '../lib/catalog.js';
 import { AUTHOR_SQL } from '../lib/helpers.js';
+import { appointmentsBetween } from '../lib/agenda.js';
 
 const router = Router();
 
@@ -123,8 +124,18 @@ router.get('/dashboard', (req, res) => {
      FROM residents r WHERE r.archived = 0 AND r.status = 'present' ${secWhere}`, today, ...secParams,
   );
 
+  // Agenda : rendez-vous du jour, et résidents à jeun demain (à transmettre à l'équipe de nuit)
+  const agendaToday = appointmentsBetween(today, today, { sector });
+  const tomorrow = addDays(today, 1);
+  const agendaTomorrow = appointmentsBetween(tomorrow, tomorrow, { sector });
+
   res.json({
     today, care_date: careDay, sector,
+    agenda: {
+      today: agendaToday,
+      tomorrow_count: agendaTomorrow.length,
+      tomorrow_fasting: agendaTomorrow.filter((a) => 'a_jeun' in a.prep),
+    },
     current_shift: currentShift(settings),
     current_slot: currentSlot(settings),
     my_shift: myShift || null,
@@ -243,7 +254,10 @@ router.get('/handover', (req, res) => {
      WHERE a.status != 'resolue' ${sector ? 'AND (r.sector_id = ? OR a.resident_id IS NULL)' : ''}
      ORDER BY CASE a.level WHEN 'critique' THEN 0 WHEN 'attention' THEN 1 ELSE 2 END, CAST(r.room AS INTEGER), a.created_at`, ...(sector ? [sector] : []),
   );
-  res.json({ date, from: b.from, to: b.to, sector, transmissions, not_done: notDone, incidents, alerts });
+  const appointments = appointmentsBetween(date, date, { sector });
+  const nextDay = addDays(date, 1);
+  const tomorrow = appointmentsBetween(nextDay, nextDay, { sector });
+  res.json({ date, from: b.from, to: b.to, sector, transmissions, not_done: notDone, incidents, alerts, appointments, tomorrow });
 });
 
 export default router;

@@ -8,6 +8,7 @@ import { HttpError, nowIso, localDate, addDays, weekdayIndex, parseJson, careDat
 import { RESIDENT_OPTIONS } from '../lib/catalog.js';
 import { residentOr404, formatResident, AUTHOR_SQL } from '../lib/helpers.js';
 import { broadcast } from '../lib/events.js';
+import { upcomingForResident } from '../lib/agenda.js';
 
 const router = Router();
 const O = RESIDENT_OPTIONS;
@@ -133,6 +134,7 @@ router.get('/:id', (req, res) => {
       meals_today: mealsToday,
       care_today: { planned: tasks.length, done: doneToday, date: careDay },
       falls_90_days: falls90,
+      next_appointments: upcomingForResident(id, 3),
     },
   });
 });
@@ -213,6 +215,12 @@ router.get('/:id/timeline', (req, res) => {
   for (const al of q.all('SELECT * FROM alerts WHERE resident_id = ? AND created_at >= ?', id, since)) {
     items.push({ kind: 'alert', at: al.created_at, data: al });
   }
+
+  // Rendez-vous réalisés ou annulés sur la période (le jour même pour les rendez-vous passés)
+  for (const a of q.all(
+    `SELECT a.*, (u.first_name || ' ' || u.last_name) AS author FROM appointments a LEFT JOIN users u ON u.id = COALESCE(a.done_by, a.updated_by)
+     WHERE a.resident_id = ? AND a.status != 'prevu' AND a.date >= ? AND a.date <= ?`, id, sinceDate, localDate(),
+  )) items.push({ kind: 'appointment', at: a.done_at || a.starts_at, data: { ...a, prep: parseJson(a.prep, {}) } });
 
   items.sort((a, b) => (a.at < b.at ? 1 : -1));
   res.json(items.slice(0, 500));

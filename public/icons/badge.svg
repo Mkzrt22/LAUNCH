@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Badge monochrome des notifications (barre d'état Android) : cœur blanc, croix évidée -->
+  <defs>
+    <mask id="m">
+      <rect width="512" height="512" fill="#fff"/>
+      <g transform="translate(256 256) scale(1.55) translate(-256 -264)">
+        <rect x="232" y="186" width="48" height="140" rx="10" fill="#000"/>
+        <rect x="186" y="232" width="140" height="48" rx="10" fill="#000"/>
+      </g>
+    </mask>
+  </defs>
+  <g mask="url(#m)">
+    <path transform="translate(256 256) scale(1.55) translate(-256 -264)" d="M256 404c-8 0-15-3-21-8C160 330 104 281 104 212c0-50 38-88 86-88 28 0 51 13 66 34 15-21 38-34 66-34 48 0 86 38 86 88 0 69-56 118-131 184-6 5-13 8-21 8z" fill="#fff"/>
+  </g>
+</svg>

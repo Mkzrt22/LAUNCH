@@ -7,7 +7,7 @@ import {
   modal, field, select, checkbox, switchInput, withLoading, badge, empty, pageHeader, tabs,
   errorBox, ok, confirm,
 } from '../core/ui.js';
-import { num } from '../core/format.js';
+import { num, readableColors } from '../core/format.js';
 
 const TABS = [
   ['etablissement', 'Établissement'],
@@ -160,7 +160,7 @@ export default async function adminSettings(ctx) {
 
   // ── Secteurs ────────────────────────────────────────────────────────
   function sectorsTab() {
-    const list = h('div.table-wrap', null, h('table.table.rtable', null,
+    const list = h('div.table-wrap', { attrs: { tabindex: '0' } }, h('table.table.rtable', null,
       h('thead', null, h('tr', null, ['Secteur', 'Étage', 'Résidents', 'Ordre', 'Statut', ''].map((t) => h('th', { attrs: { scope: 'col' } }, t)))),
       h('tbody', null, sectors.length ? sectors.map((s) => h('tr', { class: { inactive: !s.active } },
         h('td', { dataset: { label: 'Secteur' } }, h('div.row.gap-s', null, h('span.color-swatch', { style: { background: s.color } }),
@@ -229,10 +229,10 @@ export default async function adminSettings(ctx) {
       const locked = REQUIRED_SHIFTS.includes(sh.code) && (settings.shifts || []).some((x) => x.code === sh.code);
       const set = (k) => (e) => {
         sh[k] = e.target.value;
-        if (k === 'color') preview.style.background = e.target.value;
+        if (k === 'color') { const rc = readableColors(e.target.value); preview.style.background = rc.background; preview.style.color = rc.color; }
         if (k === 'code') { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); sh.code = e.target.value; preview.textContent = sh.code; }
       };
-      const preview = h('span.shift-swatch', { style: { background: sh.color } }, sh.code);
+      const preview = h('span.shift-swatch', { style: readableColors(sh.color) }, sh.code);
       return h('tr', null,
         h('td', { dataset: { label: 'Code' } }, h('div.row.gap-s', null, preview,
           h('input.input.input-code', { value: sh.code, maxLength: 4, readOnly: locked, attrs: { 'aria-label': 'Code', title: locked ? 'Poste obligatoire' : '' }, onInput: set('code') }))),
@@ -312,7 +312,7 @@ export default async function adminSettings(ctx) {
         h('div.card-header', null, h('h2.card-title', null, icon('calendar'), 'Postes du planning'), h('div.spacer'), addBtn),
         h('div.card-body', null,
           h('p.small.muted.mb-s', null, 'Codes utilisés dans le planning de l\'équipe. Les postes M (matin), S (soir), N (nuit) et R (repos) sont obligatoires. Un poste de nuit peut finir le lendemain (ex. 21:00 → 07:00).'),
-          h('div.table-wrap', null, h('table.table.rtable.shift-editor', null,
+          h('div.table-wrap', { attrs: { tabindex: '0' } }, h('table.table.rtable.shift-editor', null,
             h('thead', null, h('tr', null, ['Code', 'Libellé', 'Début', 'Fin', 'Couleur', 'Type', ''].map((t) => h('th', { attrs: { scope: 'col' } }, t)))),
             tbody)),
           saveBar(saveBtn, error))),
@@ -320,7 +320,7 @@ export default async function adminSettings(ctx) {
         h('div.card-header', null, h('h2.card-title', null, icon('clock'), 'Créneaux de soins')),
         h('div.card-body', null,
           h('p.small.muted.mb-s', null, 'Moments de la journée utilisés pour organiser la tournée. La journée de soins commence au début du créneau « matin » : avant cette heure, les soins de nuit sont rattachés à la veille.'),
-          h('div.table-wrap', null, h('table.table.rtable', null,
+          h('div.table-wrap', { attrs: { tabindex: '0' } }, h('table.table.rtable', null,
             h('thead', null, h('tr', null, ['Créneau', 'Début', 'Fin'].map((t) => h('th', { attrs: { scope: 'col' } }, t)))),
             h('tbody', null, slotRows))),
           saveBar(slotBtn, slotError))));
@@ -410,6 +410,7 @@ export default async function adminSettings(ctx) {
             fieldWithUnit('Modification des transmissions par leur auteur', edit, 'heures',
               'Au-delà, seul l\'encadrement peut corriger une transmission (traçabilité du dossier de soins). 0 = jamais.')),
           saveBar(btn, error))),
+      notificationsPrivacyCard(),
       h('div.callout', null, icon('shield'), h('div.small', null,
         h('div.strong', null, 'Réglages fixés par le serveur'),
         h('ul.plain-list', null,
@@ -417,6 +418,26 @@ export default async function adminSettings(ctx) {
           h('li', null, 'Verrouillage d\'un compte 15 min après 5 échecs de connexion ; mots de passe d\'au moins 10 caractères avec lettres et chiffres, stockés chiffrés (scrypt).'),
           h('li', null, 'Toutes les consultations de dossiers, modifications et exports sont tracés dans le journal d\'audit.'),
           h('li', null, 'En production, l\'hébergement des données de santé doit être certifié HDS (voir docs/CONFORMITE.md).')))));
+  }
+
+  /** Confidentialité des notifications sur l'écran verrouillé des téléphones */
+  function notificationsPrivacyCard() {
+    const error = errorCallout();
+    const details = switchInput('Afficher un aperçu du contenu dans les notifications', !!settings.notifications?.show_details);
+    const btn = h('button.btn.btn-primary', {
+      onClick: () => saveSettings(btn, error, { notifications: { show_details: details.input.checked } }, 'Réglage des notifications enregistré'),
+    }, icon('check'), 'Enregistrer');
+    return h('div.card', null,
+      h('div.card-header', null, h('h2.card-title', null, icon('bell'), 'Notifications sur les téléphones')),
+      h('div.card-body', null,
+        h('p.small.muted', null,
+          'Par défaut, une notification indique seulement le type d\'événement et la chambre (« Alerte critique — chambre 12 », « Message de Julie M. »), '
+          + 'sans aucune donnée de santé : elle peut s\'afficher sur un écran verrouillé, visible de tous. Le détail s\'ouvre dans l\'application, après connexion.'),
+        details,
+        h('p.tiny.muted.mt-s', null,
+          'Activé, l\'aperçu reprend le libellé de l\'alerte ou le début du message. À réserver aux établissements dont les téléphones sont professionnels, '
+          + 'verrouillés par code et configurés pour masquer le contenu des notifications sur l\'écran verrouillé.'),
+        saveBar(btn, error)));
   }
 
   function renderTab() {

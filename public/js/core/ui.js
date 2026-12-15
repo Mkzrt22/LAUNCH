@@ -207,7 +207,7 @@ export function errorBox(err, retry) {
       retry ? h('button.btn.btn-sm.mt-s', { onClick: retry }, icon('refresh'), 'Réessayer') : null));
 }
 
-const AVATAR_COLORS = ['#1f7a68', '#3f7fd8', '#8e44ad', '#c2185b', '#e67e22', '#16a085', '#5e35b1', '#00838f', '#6d4c41', '#2e7d32'];
+const AVATAR_COLORS = ['#1f7a68', '#2f66b3', '#8e44ad', '#c2185b', '#b35418', '#0e7490', '#5e35b1', '#00727d', '#6d4c41', '#2e7d32'];
 export function avatar(first, last, cls = '') {
   const txt = initials(first, last);
   const color = AVATAR_COLORS[(txt.charCodeAt(0) + (txt.charCodeAt(1) || 0)) % AVATAR_COLORS.length];
@@ -218,10 +218,10 @@ export function roomBadge(room, cls = '') {
   return h(`span.avatar.room${cls ? `.${cls}` : ''}`, { attrs: { title: `Chambre ${room}` } }, room || '–');
 }
 
-export function progress(value, total, tone) {
+export function progress(value, total, tone, label = 'Progression') {
   const p = total ? Math.min(100, Math.round((value / total) * 100)) : 0;
   const t = tone || (p >= 90 ? 'success' : p >= 50 ? '' : 'warning');
-  return h('div.progress', { attrs: { role: 'progressbar', 'aria-valuenow': p, 'aria-valuemin': 0, 'aria-valuemax': 100 } },
+  return h('div.progress', { attrs: { role: 'progressbar', 'aria-label': label, 'aria-valuetext': `${value} sur ${total}`, 'aria-valuenow': p, 'aria-valuemin': 0, 'aria-valuemax': 100 } },
     h(`div.progress-bar${t ? `.${t}` : ''}`, { style: { width: `${p}%` } }));
 }
 
