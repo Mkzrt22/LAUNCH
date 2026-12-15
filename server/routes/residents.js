@@ -9,6 +9,7 @@ import { RESIDENT_OPTIONS } from '../lib/catalog.js';
 import { residentOr404, formatResident, AUTHOR_SQL } from '../lib/helpers.js';
 import { broadcast } from '../lib/events.js';
 import { upcomingForResident } from '../lib/agenda.js';
+import { listRestraints } from '../lib/restraints.js';
 
 const router = Router();
 const O = RESIDENT_OPTIONS;
@@ -135,6 +136,7 @@ router.get('/:id', (req, res) => {
       care_today: { planned: tasks.length, done: doneToday, date: careDay },
       falls_90_days: falls90,
       next_appointments: upcomingForResident(id, 3),
+      restraints: listRestraints({ residentId: id }),
     },
   });
 });

@@ -22,6 +22,7 @@ import { openResidentForm } from '../components/resident-form.js';
 import { invalidateResidents } from '../components/residents-cache.js';
 import { appointmentItem } from '../components/appointment-item.js';
 import { openAppointmentForm } from '../components/appointment-form.js';
+import { restraintCard, restraintGuide, openRestraintForm, urgency } from '../components/restraint.js';
 
 // ── Utilitaires ───────────────────────────────────────────────────────
 const RO = () => state.meta.resident_options;
@@ -113,7 +114,7 @@ export default async function residentPage(ctx) {
   let r = await api.get(`/residents/${id}`);
   ctx.setTitle(residentName(r, { civility: false }));
 
-  const TAB_KEYS = ['synthese', 'chronologie', 'transmissions', 'surveillance', 'soins', 'agenda', 'evaluations', 'plaies', 'evenements', 'fiche'];
+  const TAB_KEYS = ['synthese', 'chronologie', 'transmissions', 'surveillance', 'soins', 'agenda', 'contentions', 'evaluations', 'plaies', 'evenements', 'fiche'];
   let tab = TAB_KEYS.includes(ctx.query.tab) ? ctx.query.tab : 'synthese';
 
   // État propre à chaque onglet (conservé lors des rafraîchissements)
@@ -183,6 +184,7 @@ export default async function residentPage(ctx) {
       ['surveillance', 'Surveillance'],
       ['soins', 'Soins'],
       ['agenda', 'Rendez-vous', count(s.next_appointments?.length || 0, 'neutral')],
+      showRestraintTab() ? ['contentions', 'Contentions', count(s.restraints?.length || 0, s.restraints?.some((x) => urgency(x) >= 3) ? '' : 'neutral')] : null,
       ['evaluations', 'Évaluations'],
       ['plaies', 'Plaies', count(s.wounds.length, 'warning')],
       ['evenements', 'Événements'],
@@ -293,6 +295,25 @@ export default async function residentPage(ctx) {
         h('div.mt-xs', null, progress(care.done, care.planned, '', 'Soins validés'))) : null), {
       actions: can('observations.write') ? [h('button.btn.btn-sm', { onClick: () => openObservationForm({ resident_id: id, group: 'apports', onSaved: refreshAll }) }, icon('plus', 'icon-sm'), 'Repas / boisson')] : null,
     }));
+
+    // Contentions en cours (et barrières notées sans prescription)
+    const restraintNodes = [];
+    if (barriersWithoutPrescription()) {
+      restraintNodes.push(h('div.callout.callout-warning.small', { attrs: { role: 'note' } }, icon('alert-triangle'),
+        h('div', null, 'Barrières de lit indiquées dans la fiche, sans prescription de contention en cours. ',
+          'Les barrières relevées sont une contention : elles nécessitent une prescription médicale et une surveillance.')));
+    }
+    if (s.restraints?.length) restraintNodes.push(h('div', null, s.restraints.map((x) => restraintCard(x, { showResident: false, onChange: refreshAll }))));
+    if (restraintNodes.length) {
+      left.unshift(card('Contentions', 'link', h('div.stack.gap-s', null, restraintNodes), {
+        flush: !!s.restraints?.length && !barriersWithoutPrescription(),
+        cls: 'dash-restraints',
+        actions: [
+          can('restraints.manage') && barriersWithoutPrescription() ? h('button.btn.btn-sm', { onClick: () => openRestraintForm({ resident_id: id, onSaved: refreshAll }) }, icon('plus', 'icon-sm'), 'Saisir la prescription') : null,
+          h('button.btn.btn-sm.btn-ghost', { onClick: () => goTab('contentions') }, 'Suivi'),
+        ].filter(Boolean),
+      }));
+    }
 
     // Prochains rendez-vous
     if (s.next_appointments?.length || can('agenda.write')) {
@@ -1064,9 +1085,36 @@ export default async function residentPage(ctx) {
       past.length ? card('Historique', 'clock', h('div.stack.gap-s', null, past.map((a) => appointmentItem(a, { showResident: false, onChange })))) : null);
   }
 
+  // ════════════════════════════════════════════════════════════════════
+  // Contentions
+  // ════════════════════════════════════════════════════════════════════
+  function barriersWithoutPrescription() {
+    return (r.devices || []).includes('barrieres') && !(r.summary.restraints || []).some((x) => x.type === 'barrieres');
+  }
+  function showRestraintTab() {
+    return !!r.summary.restraints?.length || can('restraints.manage') || barriersWithoutPrescription();
+  }
+
+  async function renderContentions() {
+    const { active, stopped } = await api.get(`/restraints/resident/${id}`);
+    const onChange = () => refreshAll();
+    return h('div.stack.gap-m', null,
+      h('div.row.wrap.gap-s', null,
+        h('p.small.muted.grow', null, 'Prescription, surveillance programmée, mobilisation et réévaluation. Chaque contrôle est tracé et les rappels arrivent sur les téléphones de l\'équipe en poste.'),
+        can('restraints.manage') ? h('button.btn.btn-primary', { onClick: () => openRestraintForm({ resident_id: id, onSaved: onChange }) }, icon('plus'), 'Nouvelle contention') : null),
+      barriersWithoutPrescription() ? h('div.callout.callout-warning', { attrs: { role: 'note' } }, icon('alert-triangle'),
+        h('div', null, h('strong', null, 'Barrières de lit sans prescription. '), 'La fiche du résident indique des barrières de lit : faites établir une prescription ou retirez-les de la fiche si elles ne sont plus utilisées.')) : null,
+      restraintGuide(),
+      card('En cours', 'link', active.length
+        ? h('div.stack.gap-s', null, active.sort((a, b) => urgency(b) - urgency(a)).map((x) => restraintCard(x, { showResident: false, onChange })))
+        : empty('link', 'Aucune contention en cours', 'La contention reste une mesure d\'exception.')),
+      stopped.length ? card('Contentions arrêtées', 'clock', h('div.stack.gap-s', null, stopped.map((x) => restraintCard(x, { showResident: false, onChange })))) : null);
+  }
+
   const RENDERERS = {
     synthese: renderSynthese,
     agenda: renderAgenda,
+    contentions: renderContentions,
     chronologie: renderChronologie,
     transmissions: renderTransmissions,
     surveillance: renderSurveillance,
@@ -1086,6 +1134,7 @@ export default async function residentPage(ctx) {
   ctx.on('rt:wound', (d) => { if (concerns(d)) refreshAll(); });
   ctx.on('rt:assessment', (d) => { if (concerns(d)) refreshAll(); });
   ctx.on('rt:appointment', (d) => { if (concerns(d)) refreshAll(); });
+  ctx.on('rt:restraint', (d) => { if (concerns(d)) refreshAll(); });
   ctx.on('rt:incident', (d) => { if (concerns(d) || (d && !d.resident_id && ['evenements', 'chronologie'].includes(tab))) refreshAll(); });
   ctx.on('rt:transmission', (d) => {
     if (!['transmissions', 'chronologie'].includes(tab)) return;

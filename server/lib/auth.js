@@ -56,6 +56,8 @@ export const PERMISSIONS = {
   'exports': NURSE_UP,
   'agenda.write': ALL,               // rendez-vous, sorties, visites des résidents
   'agenda.delete': NURSE_UP,
+  'restraints.check': ALL,           // surveillance, pose et retrait des contentions
+  'restraints.manage': NURSE_UP,     // saisie de la prescription, reconduction, arrêt
 };
 
 export function can(user, perm) {

@@ -19,6 +19,7 @@ router.route('/tournee', P('tournee'), { title: 'Ma tournée' });
 router.route('/residents', P('residents'), { title: 'Résidents' });
 router.route('/residents/:id', P('resident'), { title: 'Dossier résident' });
 router.route('/agenda', P('agenda'), { title: 'Agenda' });
+router.route('/contentions', P('restraints'), { title: 'Contentions' });
 router.route('/transmissions', P('transmissions'), { title: 'Transmissions' });
 router.route('/surveillance', P('surveillance'), { title: 'Surveillance' });
 router.route('/alertes', P('alerts'), { title: 'Alertes' });
@@ -45,6 +46,7 @@ const NAV = [
   { href: '#/tournee', label: 'Ma tournée', icon: 'clipboard-check', match: /^\/tournee/ },
   { href: '#/residents', label: 'Résidents', icon: 'users', match: /^\/residents/ },
   { href: '#/agenda', label: 'Agenda', icon: 'calendar-check', match: /^\/agenda/ },
+  { href: '#/contentions', label: 'Contentions', icon: 'link', match: /^\/contentions/, badge: 'restraints' },
   { href: '#/transmissions', label: 'Transmissions', icon: 'file-text', match: /^\/transmissions/, badge: 'transmissions' },
   { href: '#/surveillance', label: 'Surveillance', icon: 'activity', match: /^\/surveillance/ },
   { href: '#/alertes', label: 'Alertes', icon: 'bell', match: /^\/alertes/, badge: 'alerts' },

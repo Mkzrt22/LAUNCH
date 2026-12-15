@@ -7,6 +7,23 @@
 .p-m { padding: 1rem; }
 .subhead { font-size: 0.95rem; font-weight: 700; margin: 0 0 0.6rem; color: var(--text); }
 
+/* Thème sombre : texte foncé sur les fonds colorés clairs (contraste AA) */
+:root[data-theme='sombre'] .btn-success,
+:root[data-theme='sombre'] .btn-danger,
+:root[data-theme='sombre'] .count,
+:root[data-theme='sombre'] .check-row.bad .segmented button.active,
+:root[data-theme='sombre'] .quick-buttons button.active,
+:root[data-theme='sombre'] .planning thead th.today,
+:root[data-theme='sombre'] .day-toggle > button.on,
+:root[data-theme='sombre'] .chip.active .chip-count,
+:root[data-theme='sombre'] .quiz-choice.selected .quiz-letter,
+:root[data-theme='sombre'] .quiz-dot.current { color: #0d1514; }
+/* Texte secondaire un peu plus clair : lisible aussi sur les fonds teintés (élément sélectionné) */
+:root[data-theme='sombre'] { --text-3: #8a9f9a; }
+:root[data-theme='sombre'] .btn-success.loading::after,
+:root[data-theme='sombre'] .btn-danger.loading::after,
+:root[data-theme='sombre'] .btn-primary.loading::after { border-color: #0d1514 transparent #0d1514 transparent; }
+
 /* Liens dans un encadré : soulignés (ne pas reposer sur la seule couleur) */
 .callout a { text-decoration: underline; text-underline-offset: 2px; }
 
@@ -94,4 +111,46 @@
 @media print {
   .agenda-page .appt { break-inside: avoid; }
   .agenda-page .appt-actions, .agenda-page .tabs { display: none !important; }
+}
+
+/* ── Contentions ─────────────────────────────────────────────────────── */
+.restraint { display: block; padding: 0.8rem 1rem; background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--border-strong); border-radius: var(--radius-sm); }
+.restraint.applied { border-left-color: var(--warning); }
+.restraint.expired { border-left-color: var(--warning); background: linear-gradient(90deg, var(--warning-bg), var(--surface) 45%); }
+.restraint.urgent { border-left-color: var(--danger); background: linear-gradient(90deg, var(--danger-bg), var(--surface) 45%); }
+.restraint.stopped { background: var(--surface); }
+.restraint.compact { padding: 0.55rem 0.75rem; }
+.restraint-main { display: grid; gap: 0.35rem; min-width: 0; }
+.restraint-who { align-items: center; }
+.restraint-title { display: flex; align-items: center; gap: 0.45rem; overflow-wrap: anywhere; }
+.restraint-icon { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--warning-bg); color: var(--warning); flex: none; }
+.restraint.stopped .restraint-icon { background: var(--surface-3); color: var(--text-3); }
+.restraint-actions { margin-top: 0.15rem; }
+.restraint-actions .btn-success { min-width: 7rem; }
+.restraint-guide { display: block; margin-bottom: 0.75rem; }
+.restraint-guide summary { cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 0.4rem; min-height: var(--tap); }
+.restraint-guide ul { margin: 0.25rem 0 0.25rem 1.2rem; padding: 0; display: grid; gap: 0.25rem; }
+.restraint-h { font-size: 0.95rem; font-weight: 700; margin: 0.5rem 0 0.5rem; }
+.restraint-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.restraint-log li { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) auto; gap: 0.6rem; align-items: start; padding: 0.45rem 0.6rem; border-radius: var(--radius-sm); background: var(--surface-2); font-size: 0.9rem; }
+.restraint-log li.anomaly { background: var(--danger-bg); }
+.restraint-log-when { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.check-rows { display: grid; gap: 0.4rem; }
+.check-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.35rem 1rem; padding: 0.35rem 0.5rem; border-radius: var(--radius-sm); }
+.check-row.bad { background: var(--danger-bg); }
+.check-row.bad .segmented button.active { background: var(--danger); border-color: var(--danger); color: #fff; }
+.check-label { flex: 1 1 14rem; font-weight: 550; }
+.segmented-sm button { min-height: var(--tap); padding: 0.3rem 0.75rem; font-size: 0.86rem; }
+.check.highlight span { font-weight: 700; color: var(--danger); }
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chips .chip { white-space: normal; text-align: left; min-height: var(--tap); }
+.dash-restraints .restraint { border-radius: 0; border-width: 0 0 1px 4px; }
+.dash-restraints .restraint:last-child { border-bottom: 0; }
+@media (max-width: 700px) {
+  .restraint-log li { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
+  .restraint-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media print {
+  .restraints-page .restraint { break-inside: avoid; background: none; }
+  .restraints-page .restraint-actions, .restraints-page .tabs, .restraints-page .restraint-kpis { display: none !important; }
 }

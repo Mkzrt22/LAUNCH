@@ -472,3 +472,62 @@ CREATE TABLE IF NOT EXISTS appointments (
 CREATE INDEX IF NOT EXISTS idx_appointments_date ON appointments(date);
 CREATE INDEX IF NOT EXISTS idx_appointments_resident ON appointments(resident_id, date);
 CREATE INDEX IF NOT EXISTS idx_appointments_remind ON appointments(status, remind_at);
+
+-- Contentions physiques (recommandations ANAES/HAS 2000) : prescription médicale motivée,
+-- réévaluée au moins toutes les 24 h, surveillance programmée et traçée.
+CREATE TABLE IF NOT EXISTS restraints (
+  id                INTEGER PRIMARY KEY AUTOINCREMENT,
+  resident_id       INTEGER NOT NULL REFERENCES residents(id) ON DELETE CASCADE,
+  type              TEXT NOT NULL,
+  details           TEXT,                    -- ex. « 2 barrières, côté fenêtre »
+  period            TEXT NOT NULL DEFAULT 'nuit',
+  period_details    TEXT,                    -- ex. « de 21 h au lever »
+  reason            TEXT NOT NULL,           -- motif : risque justifiant la mesure
+  alternatives      TEXT NOT NULL,           -- alternatives essayées
+  prescriber        TEXT NOT NULL,           -- médecin prescripteur
+  prescribed_at     TEXT NOT NULL,           -- ISO UTC
+  validity_hours    INTEGER NOT NULL DEFAULT 24,
+  valid_until       TEXT NOT NULL,           -- ISO UTC
+  check_minutes     INTEGER NOT NULL DEFAULT 60,  -- contrôle au moins toutes les N minutes
+  release_minutes   INTEGER,                 -- détacher / mobiliser au moins toutes les N minutes
+  informed_resident INTEGER NOT NULL DEFAULT 0,
+  informed_family   INTEGER NOT NULL DEFAULT 0,
+  consent_notes     TEXT,
+  annex_date        TEXT,                    -- annexe au contrat de séjour (réévaluation tous les 6 mois)
+  status            TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','arretee')),
+  applied           INTEGER NOT NULL DEFAULT 0,   -- en place en ce moment
+  applied_since     TEXT,
+  reminded_at       TEXT,                    -- dernier rappel « surveillance en retard »
+  release_reminded_at TEXT,
+  stop_reason       TEXT,
+  stopped_at        TEXT,
+  stopped_by        INTEGER REFERENCES users(id),
+  created_by        INTEGER REFERENCES users(id),
+  created_at        TEXT NOT NULL,
+  updated_at        TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_restraints_resident ON restraints(resident_id, status);
+
+CREATE TABLE IF NOT EXISTS restraint_checks (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  restraint_id INTEGER NOT NULL REFERENCES restraints(id) ON DELETE CASCADE,
+  resident_id  INTEGER NOT NULL REFERENCES residents(id) ON DELETE CASCADE,
+  user_id      INTEGER NOT NULL REFERENCES users(id),
+  checked_at   TEXT NOT NULL,
+  items        TEXT NOT NULL DEFAULT '{}',   -- JSON { point de surveillance: conforme / fait }
+  anomaly      INTEGER NOT NULL DEFAULT 0,
+  comment      TEXT,
+  client_uuid  TEXT UNIQUE
+);
+CREATE INDEX IF NOT EXISTS idx_restraint_checks ON restraint_checks(restraint_id, checked_at);
+
+-- Historique : prescription, reconduction, pose, retrait, modification, arrêt
+CREATE TABLE IF NOT EXISTS restraint_events (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  restraint_id INTEGER NOT NULL REFERENCES restraints(id) ON DELETE CASCADE,
+  user_id      INTEGER REFERENCES users(id),
+  action       TEXT NOT NULL,
+  details      TEXT,
+  created_at   TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_restraint_events ON restraint_events(restraint_id, created_at);

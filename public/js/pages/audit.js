@@ -41,6 +41,11 @@ const ACTIONS = {
   reopen: ['Réouverture', 'neutral'],
   subscribe: ['Notifications activées', 'neutral'],
   unsubscribe: ['Notifications désactivées', 'neutral'],
+  renew: ['Reconduction', 'primary'],
+  stop: ['Arrêt', 'warning'],
+  apply: ['Mise en place', 'neutral'],
+  remove: ['Retrait', 'neutral'],
+  check: ['Contrôle de surveillance', 'neutral'],
 };
 
 const ENTITIES = {
@@ -69,11 +74,12 @@ const ENTITIES = {
   quiz: 'Quiz',
   appointment: 'Rendez-vous (agenda)',
   push: 'Notifications (appareil)',
+  restraint: 'Contention',
 };
 
 const DETAIL_KEYS = {
   keys: 'paramètres', fields: 'champs', from: 'du', to: 'au', attempts: 'tentatives', username: 'identifiant', role: 'rôle',
-  status: 'statut', type: 'type', score: 'score', total: 'sur', count: 'nombre', fromIso: null, toIso: null, version: 'version',
+  status: 'statut', type: 'type', reason: 'motif', prescriber: 'prescripteur', anomaly: 'anomalie', score: 'score', total: 'sur', count: 'nombre', fromIso: null, toIso: null, version: 'version',
 };
 
 const ROLE_SHORT = { aide_soignant: 'AS', infirmier: 'IDE', cadre: 'Cadre', admin: 'Admin' };

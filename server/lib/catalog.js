@@ -212,6 +212,47 @@ export const APPOINTMENT_PREP = {
 
 export const APPOINTMENT_STATUS = { prevu: 'Prévu', fait: 'Réalisé', annule: 'Annulé' };
 
+// ── Contentions physiques (ANAES/HAS 2000) ────────────────────────────
+// release : délai par défaut avant de détacher et mobiliser (minutes), null si sans objet.
+export const RESTRAINT_TYPES = {
+  barrieres: { label: 'Barrières de lit', hint: 'Les barrières relevées sont une contention : elles exigent une prescription.', release: null },
+  ceinture_fauteuil: { label: 'Ceinture ou sangle au fauteuil', hint: 'Fixée au fauteuil, jamais serrée : passer la main à plat.', release: 120 },
+  tablette: { label: 'Tablette de fauteuil', hint: 'Empêche de se lever seul(e) : à retirer régulièrement.', release: 120 },
+  sangle_lit: { label: 'Sangle de maintien au lit', hint: 'Toujours fixée au cadre du lit, jamais au matelas ni aux barrières.', release: 120 },
+  combinaison: { label: 'Combinaison / grenouillère', hint: 'Limite l\'accès aux protections ou aux pansements.', release: null },
+  fauteuil_bascule: { label: 'Fauteuil basculé / coquille', hint: 'Contention passive : la personne ne peut pas se lever seule.', release: 120 },
+  autre: { label: 'Autre dispositif', hint: '', release: null },
+};
+
+export const RESTRAINT_PERIODS = {
+  nuit: 'La nuit',
+  jour: 'Le jour',
+  repas: 'Pendant les repas',
+  permanente: 'Jour et nuit',
+  ponctuelle: 'Ponctuellement, dans des situations précises',
+};
+
+// state : point d'état (non coché = anomalie) ; action : soin proposé (non coché = non fait)
+export const RESTRAINT_CHECK_ITEMS = {
+  respiration: { label: 'Respiration normale, aucune compression', kind: 'state', critical: true },
+  peau: { label: 'Peau saine aux points de contact et d\'appui', kind: 'state' },
+  installation: { label: 'Matériel bien installé et fixé au cadre', kind: 'state' },
+  confort: { label: 'Position confortable, ni agitation ni douleur', kind: 'state' },
+  hydratation: { label: 'Boisson proposée', kind: 'action' },
+  elimination: { label: 'Élimination ou change proposé', kind: 'action' },
+  mobilisation: { label: 'Détaché(e) et mobilisé(e)', kind: 'action' },
+};
+
+export const RESTRAINT_ALTERNATIVES = [
+  'Lit bas (Alzheimer) avec tapis au sol',
+  'Détecteur de chute ou de sortie de lit',
+  'Présence, accompagnement, activités adaptées',
+  'Aménagement de la chambre (éclairage nocturne, obstacles retirés)',
+  'Révision des traitements (sédatifs, hypotenseurs)',
+  'Chaussage, aides techniques et programme de marche',
+  'Accompagnement aux toilettes programmé',
+];
+
 export function meta() {
   return {
     slots: SLOTS,
@@ -235,5 +276,9 @@ export function meta() {
     appointment_transports: APPOINTMENT_TRANSPORTS,
     appointment_prep: APPOINTMENT_PREP,
     appointment_status: APPOINTMENT_STATUS,
+    restraint_types: RESTRAINT_TYPES,
+    restraint_periods: RESTRAINT_PERIODS,
+    restraint_check_items: RESTRAINT_CHECK_ITEMS,
+    restraint_alternatives: RESTRAINT_ALTERNATIVES,
   };
 }

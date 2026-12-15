@@ -39,7 +39,7 @@ export function raiseAlert({ resident_id = null, rule_key = null, level, title, 
   return alert;
 }
 
-function autoResolve(resident_id, rule_key, note = 'Résolue automatiquement : la situation est revenue à la normale') {
+export function autoResolve(resident_id, rule_key, note = 'Résolue automatiquement : la situation est revenue à la normale') {
   const r = q.run(
     "UPDATE alerts SET status = 'resolue', resolved_at = ?, note = COALESCE(note, ?) WHERE resident_id = ? AND rule_key = ? AND status != 'resolue'",
     nowIso(), note, resident_id, rule_key,

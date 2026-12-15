@@ -1,4 +1,4 @@
-// Fiche de relève imprimable : alertes, transmissions, soins non réalisés, rendez-vous et événements d'une journée.
+// Fiche de relève imprimable : alertes, transmissions, soins non réalisés, rendez-vous, contentions et événements d'une journée.
 import { h, icon, mount } from '../core/dom.js';
 import { state, label, sectorName } from '../core/store.js';
 import { api } from '../core/api.js';
@@ -96,6 +96,18 @@ export default async function printHandover(ctx) {
         d.tomorrow.some((a) => 'a_jeun' in a.prep) ? h('p', null, h('strong', null, 'À jeun à partir de minuit : '),
           d.tomorrow.filter((a) => 'a_jeun' in a.prep).map((a) => `ch. ${a.resident_room || '–'} ${residentName(a, { civility: false })}`).join(', '), '.') : null,
         apptTable(d.tomorrow)] : null,
+
+      d.restraints?.length ? [
+        h('h2', null, `Contentions en cours (${d.restraints.length})`),
+        h('table', null,
+          h('thead', null, h('tr', null, h('th', null, 'Résident'), h('th', null, 'Dispositif'), h('th', null, 'Prescription'), h('th', null, 'Contrôles'), h('th', null, 'État'))),
+          h('tbody', null, d.restraints.map((x) => h('tr', null,
+            h('td', null, resLabel(x)),
+            h('td', null, label('restraint_types', x.type), h('div.tiny', null, [label('restraint_periods', x.period), x.period_details].filter(Boolean).join(' — '))),
+            h('td', null, x.expired ? h('strong', null, 'Échue : à réévaluer') : `Jusqu'au ${dateTime(x.valid_until)}`, h('div.tiny', null, x.prescriber)),
+            h('td', null, `${x.period_checks} contrôle${x.period_checks > 1 ? 's' : ''}`, h('div.tiny', null, `toutes les ${x.check_minutes} min`),
+              x.period_anomalies.map((c) => h('div.tiny', null, h('strong', null, `Anomalie ${time(c.checked_at)} : `), c.comment || ''))),
+            h('td', null, x.applied ? 'En place' : 'Retirée', x.applied && x.overdue_minutes > 0 ? h('div.tiny', null, h('strong', null, 'Contrôle en retard')) : null)))))] : null,
 
       h('h2', null, `Événements indésirables (${d.incidents.length})`),
       d.incidents.length ? h('table', null,

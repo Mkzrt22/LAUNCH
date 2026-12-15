@@ -9,6 +9,7 @@ import { HttpError, nowIso, localDate, addDays, weekdayIndex, parseJson, daysBet
 import { CARE_CATEGORIES, CARE_STATUS, SLOTS } from '../lib/catalog.js';
 import { residentOr404, AUTHOR_SQL } from '../lib/helpers.js';
 import { appointmentsBetween } from '../lib/agenda.js';
+import { listRestraints } from '../lib/restraints.js';
 
 const router = Router();
 const SLOT_ORDER = Object.keys(SLOTS);
@@ -98,6 +99,14 @@ router.get('/day', (req, res) => {
     g.appointments = appts.filter((a) => a.resident_id === g.resident.id).map((a) => ({
       id: a.id, kind: a.kind, title: a.title, time: a.time, departure_time: a.departure_time, status: a.status,
       fasting: 'a_jeun' in a.prep, date: a.date, end_date: a.end_date,
+    }));
+  }
+  // Contentions en cours : état de la surveillance sur la carte du résident
+  const restraints = listRestraints({ sector: req.query.sector ? Number(req.query.sector) : null });
+  for (const g of residents) {
+    g.restraints = restraints.filter((x) => x.resident_id === g.resident.id).map((x) => ({
+      id: x.id, type: x.type, applied: x.applied, due_at: x.due_at, overdue_minutes: x.overdue_minutes,
+      release_overdue_minutes: x.release_overdue_minutes, expired: x.expired,
     }));
   }
   res.json({ date, residents, stats: { planned: rows.length, done } });

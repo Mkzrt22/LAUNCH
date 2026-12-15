@@ -6,6 +6,7 @@ import { localDate, addDays, weekdayIndex, currentShift, currentSlot, careDate, 
 import { SLOTS } from '../lib/catalog.js';
 import { AUTHOR_SQL } from '../lib/helpers.js';
 import { appointmentsBetween } from '../lib/agenda.js';
+import { listRestraints, restraintPeriodSummary } from '../lib/restraints.js';
 
 const router = Router();
 
@@ -37,7 +38,11 @@ function badges(user) {
        AND NOT EXISTS (SELECT 1 FROM protocol_acks pa WHERE pa.protocol_id = p.id AND pa.user_id = ? AND pa.version = p.version)`, user.id,
   ).n;
   const incidents = can(user, 'incidents.analyze') ? q.get("SELECT COUNT(*) n FROM incidents WHERE status = 'declare' AND deleted_at IS NULL").n : 0;
-  return { transmissions, alerts, critical_alerts: critical, announcements, messages, swaps, protocols, incidents };
+  // Contentions qui demandent une action maintenant : surveillance ou mobilisation en retard, prescription échue
+  const restraints = can(user, 'restraints.check')
+    ? listRestraints().filter((r) => (r.applied && (r.overdue_minutes > 0 || r.release_overdue_minutes > 0)) || r.expired).length
+    : 0;
+  return { transmissions, alerts, critical_alerts: critical, announcements, messages, swaps, protocols, incidents, restraints };
 }
 
 router.get('/badges', (req, res) => res.json(badges(req.user)));
@@ -136,6 +141,7 @@ router.get('/dashboard', (req, res) => {
       tomorrow_count: agendaTomorrow.length,
       tomorrow_fasting: agendaTomorrow.filter((a) => 'a_jeun' in a.prep),
     },
+    restraints: listRestraints({ sector }),
     current_shift: currentShift(settings),
     current_slot: currentSlot(settings),
     my_shift: myShift || null,
@@ -257,7 +263,8 @@ router.get('/handover', (req, res) => {
   const appointments = appointmentsBetween(date, date, { sector });
   const nextDay = addDays(date, 1);
   const tomorrow = appointmentsBetween(nextDay, nextDay, { sector });
-  res.json({ date, from: b.from, to: b.to, sector, transmissions, not_done: notDone, incidents, alerts, appointments, tomorrow });
+  const restraints = restraintPeriodSummary(b.from, b.to, sector);
+  res.json({ date, from: b.from, to: b.to, sector, transmissions, not_done: notDone, incidents, alerts, appointments, tomorrow, restraints });
 });
 
 export default router;

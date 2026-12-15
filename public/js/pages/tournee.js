@@ -11,6 +11,18 @@ import { setQuery } from '../core/router.js';
 import { openTransmissionForm } from '../components/transmission-form.js';
 import { openObservationForm } from '../components/observation-form.js';
 
+/** Pastille de contention : en place, contrôle en retard, prescription échue */
+function restraintPill(x) {
+  const label = state.meta.restraint_types?.[x.type]?.label || 'Contention';
+  const late = x.applied && (x.overdue_minutes > 0 || x.release_overdue_minutes > 0);
+  const text = late ? 'Contrôle contention' : x.expired ? 'Contention à réévaluer' : x.applied ? `Contention${x.due_at ? ` · ${time(x.due_at)}` : ''}` : null;
+  if (!text) return null;
+  return h(`a.badge.badge-${late ? 'danger' : 'warning'}`, {
+    href: '#/contentions',
+    attrs: { title: `${label}${late ? ' : surveillance en retard' : x.due_at ? ` : prochain contrôle à ${time(x.due_at)}` : ''}` },
+  }, icon(late ? 'clock' : 'link', 'icon-sm'), text);
+}
+
 const STATUS_ICON = { fait: 'check', partiel: 'minus', refuse: 'x', reporte: 'clock', non_fait: 'x' };
 const STATUS_TONE = { fait: 'success', partiel: 'warning', refuse: 'danger', reporte: 'info', non_fait: 'danger' };
 const TRANSMISSION_CATEGORY = {
@@ -157,7 +169,8 @@ export default async function tournee(ctx) {
               a.fasting ? h('span.badge.badge-warning', { attrs: { title: `À jeun : ${a.title}` } }, icon('alert-triangle', 'icon-sm'), 'À jeun') : null,
               h('a.badge.badge-info', { href: '#/agenda', attrs: { title: `${a.title}${a.time ? ` à ${a.time}` : ''}` } }, icon('calendar-check', 'icon-sm'),
                 a.end_date && a.date < data.date ? 'Absent(e)' : a.departure_time ? `Départ ${a.departure_time}` : a.time ? `RDV ${a.time}` : 'RDV'),
-            ]))),
+            ]),
+            (g.restraints || []).map((x) => restraintPill(x)))),
         h('div.row.gap-xs.care-resident-actions', null,
           can('transmissions.write') ? h('button.btn.btn-icon.btn-ghost', { attrs: { 'aria-label': 'Transmission', title: 'Nouvelle transmission' }, onClick: () => openTransmissionForm({ resident_id: r.id }) }, icon('edit')) : null,
           can('observations.write') ? h('button.btn.btn-icon.btn-ghost', { attrs: { 'aria-label': 'Surveillance', title: 'Saisir une surveillance' }, onClick: () => openObservationForm({ resident_id: r.id }) }, icon('activity')) : null,
@@ -310,6 +323,7 @@ export default async function tournee(ctx) {
   // ── Temps réel ────────────────────────────────────────────────────
   const reload = debounce(() => { if (!busy) load({ silent: true }); }, 1500);
   ctx.on('rt:care', reload);
+  ctx.on('rt:restraint', reload);
   ctx.on('sector', () => { renderHeader(); load(); });
   ctx.on('online', reload);
 

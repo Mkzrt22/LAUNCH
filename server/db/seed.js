@@ -645,6 +645,105 @@ export async function seedDemo() {
       byName['demo.ide'].id, localToIso(addDays(today, -6), '12:00'), past);
     const cancelled = appt(R('Gauthier'), { kind: 'consultation', title: 'Consultation mémoire', practitioner: 'Dr Arnaud, gériatre', location: 'Hôpital de jour gériatrique', date: addDays(today, -2), time: '14:00', transport: 'vsl', transport_booked: 1 });
     q.run("UPDATE appointments SET status = 'annule', cancel_reason = 'Reportée par l''hôpital (médecin absent) — nouvelle date à confirmer.' WHERE id = ?", cancelled);
+
+    // ── Contentions (prescriptions, poses, surveillances) ───────────
+    const ago = (min) => new Date(Date.now() - min * 60000).toISOString();
+    const hNow = Number(localTime().slice(0, 2));
+    const isNight = hNow >= 20 || hNow < 7;
+    const nightStart = Math.min(Date.parse(localToIso(hNow >= 20 ? today : addDays(today, -1), '20:00')), Date.now() - 5 * 60000);
+    const okItems = (extra = {}) => ({ respiration: true, peau: true, installation: true, confort: true, ...extra });
+    const doctorOf = (resident) => q.get('SELECT doctor_name FROM residents WHERE id = ?', resident.id).doctor_name;
+    const restraint = (resident, data, author = byName['demo.ide']) => {
+      const id = q.insert('restraints', {
+        period: 'nuit', validity_hours: 24, check_minutes: 60, release_minutes: null, informed_resident: 0, informed_family: 1,
+        status: 'active', applied: 0, created_by: author.id, updated_at: now, ...data, resident_id: resident.id,
+        valid_until: new Date(Date.parse(data.prescribed_at) + (data.validity_hours || 24) * 3600000).toISOString(),
+      });
+      q.insert('restraint_events', { restraint_id: id, user_id: author.id, action: 'prescribe', details: JSON.stringify({ prescriber: data.prescriber, validity_hours: data.validity_hours || 24 }), created_at: data.created_at });
+      return id;
+    };
+    const rEvent = (id, user, action, at, details = null) => q.insert('restraint_events', { restraint_id: id, user_id: user.id, action, details: details ? JSON.stringify(details) : null, created_at: at });
+    const rCheck = (id, resident, user, at, items, comment = null) => q.insert('restraint_checks', {
+      restraint_id: id, resident_id: resident.id, user_id: user.id, checked_at: at, items: JSON.stringify(items),
+      anomaly: Object.entries(items).some(([k, v]) => ['respiration', 'peau', 'installation', 'confort'].includes(k) && v === false) ? 1 : 0, comment,
+    });
+    // Reconductions quotidiennes des 3 derniers jours (la dernière est la prescription en cours)
+    const renewals = (id, prescriber, lastAt) => {
+      for (let d = 3; d >= 1; d--) rEvent(id, byName['demo.ide'], 'renew', new Date(Date.parse(lastAt) - d * 24 * 3600000).toISOString(), { prescriber });
+      rEvent(id, byName['demo.ide'], 'renew', lastAt, { prescriber, note: 'Réévaluation en équipe : mesure toujours nécessaire, alternatives maintenues.' });
+    };
+    // Surveillances horaires d'une nuit (de la pose à 7 h, ou jusqu'à maintenant si la nuit est en cours)
+    const nightRound = (id, resident) => {
+      const end = isNight ? Date.now() - 20 * 60000 : Date.parse(localToIso(today, '06:55'));
+      let i = 0;
+      for (let t = nightStart + 55 * 60000; t <= end; t += 60 * 60000, i++) {
+        rCheck(id, resident, nightAS[i % nightAS.length], new Date(t).toISOString(),
+          okItems(i % 3 === 1 ? { hydratation: true, elimination: true, mobilisation: true } : {}));
+      }
+      rEvent(id, nightAS[0], 'apply', new Date(nightStart).toISOString());
+      if (isNight) {
+        q.run('UPDATE restraints SET applied = 1, applied_since = ? WHERE id = ?', new Date(nightStart).toISOString(), id);
+      } else {
+        rEvent(id, dayAS[0], 'remove', new Date(Math.min(Date.parse(localToIso(today, '07:15')), Date.now() - 5 * 60000)).toISOString());
+      }
+    };
+
+    const r1 = restraint(R('Lefebvre'), {
+      type: 'barrieres', details: 'Deux barrières complètes', period_details: 'Du coucher (20 h) au lever',
+      reason: 'Matelas à air qui rend le bord du lit instable ; mouvements nocturnes avec risque de chute du lit.',
+      alternatives: 'Lit bas avec tapis au sol essayé (incompatible avec le matelas à air). Passages rapprochés en début de nuit et veilleuse.',
+      prescriber: doctorOf(R('Lefebvre')), prescribed_at: ago(180), consent_notes: 'Sa fille Brigitte, personne de confiance, a été informée et a donné son accord.',
+      annex_date: addDays(today, -60), created_at: ago(30 * 24 * 60),
+    });
+    renewals(r1, doctorOf(R('Lefebvre')), ago(180));
+    nightRound(r1, R('Lefebvre'));
+
+    const r2 = restraint(R('Guérin'), {
+      type: 'barrieres', details: 'Deux barrières, protections en mousse', period: 'permanente',
+      reason: 'Alitement complet, mouvements involontaires des membres : risque de chute du lit.',
+      alternatives: 'Lit bas Alzheimer non disponible ; installation en décubitus latéral avec coussins de positionnement.',
+      prescriber: doctorOf(R('Guérin')), prescribed_at: ago(300), check_minutes: 60, applied: 1, applied_since: ago(6 * 24 * 60),
+      consent_notes: 'Mme Guérin ne peut pas exprimer son avis. Sa fille a été informée lors de la réunion de projet de soins.',
+      annex_date: addDays(today, -190), created_at: ago(6 * 24 * 60),
+    }, byName['c.girard']);
+    renewals(r2, doctorOf(R('Guérin')), ago(300));
+    for (let i = 0; i < 8; i++) {
+      rCheck(r2, R('Guérin'), i < 4 ? pick(dayAS) : pick(nightAS), ago(40 + i * 60),
+        okItems(i % 3 === 0 ? { hydratation: true, elimination: true, mobilisation: true } : { hydratation: i % 2 === 0 }));
+    }
+
+    const r3 = restraint(R('Clément'), {
+      type: 'barrieres', details: 'Deux barrières complètes', period_details: 'La nuit et pendant les siestes',
+      reason: 'Grabataire, glissements vers le bord du lit pendant le sommeil.',
+      alternatives: 'Cale de positionnement, lit en position basse.',
+      prescriber: doctorOf(R('Clément')), prescribed_at: ago(26 * 60), created_at: ago(20 * 24 * 60),
+      consent_notes: 'Information de la famille à confirmer.', informed_family: 0,
+    });
+    rEvent(r3, byName['demo.ide'], 'renew', ago(26 * 60), { prescriber: doctorOf(R('Clément')) });
+    nightRound(r3, R('Clément'));
+
+    const r4 = restraint(R('Robin'), {
+      type: 'ceinture_fauteuil', details: 'Ceinture pelvienne', period: 'jour', period_details: 'Au fauteuil, de 10 h à 12 h et de 14 h à 18 h',
+      reason: 'Se lève brusquement du fauteuil sans pouvoir tenir debout : 3 chutes en 2 mois malgré les mesures en place.',
+      alternatives: 'Détecteur de sortie de fauteuil, accompagnement aux activités, chaussage adapté, révision du traitement sédatif avec le médecin.',
+      prescriber: doctorOf(R('Robin')), prescribed_at: ago(240), release_minutes: 120, applied: 1, applied_since: ago(100), informed_resident: 1,
+      consent_notes: 'Expliqué à Mme Robin avec des mots simples ; son fils a donné son accord.', annex_date: addDays(today, -30), created_at: ago(45 * 24 * 60),
+    }, byName['c.girard']);
+    renewals(r4, doctorOf(R('Robin')), ago(240));
+    rEvent(r4, byName['demo.as'], 'apply', ago(100));
+    rCheck(r4, R('Robin'), byName['demo.as'], ago(72), okItems({ hydratation: true }));
+    rCheck(r4, R('Robin'), pick(dayAS), ago(24 * 60 + 60), okItems({ hydratation: true, elimination: true, mobilisation: true }));
+    rCheck(r4, R('Robin'), pick(dayAS), ago(24 * 60 + 120), { respiration: true, peau: false, installation: true, confort: true, hydratation: true },
+      'Rougeur sous la ceinture côté gauche : ceinture desserrée d\'un cran, IDE prévenue. Rougeur disparue au contrôle suivant.');
+
+    const r5 = restraint(R('Morel'), {
+      type: 'tablette', period: 'jour', reason: 'Chutes répétées en se levant seule du fauteuil.',
+      alternatives: 'Programme de marche avec le kinésithérapeute.', prescriber: doctorOf(R('Morel')), prescribed_at: ago(12 * 24 * 60),
+      release_minutes: 120, created_at: ago(40 * 24 * 60), informed_resident: 1,
+    });
+    q.run("UPDATE restraints SET status = 'arretee', stop_reason = ?, stopped_at = ?, stopped_by = ? WHERE id = ?",
+      'Remplacée par un détecteur de sortie de fauteuil et un accompagnement à la marche (réévaluation en équipe).', ago(10 * 24 * 60), byName['demo.ide'].id, r5);
+    rEvent(r5, byName['demo.ide'], 'stop', ago(10 * 24 * 60), { reason: 'Remplacée par un détecteur de sortie de fauteuil et un accompagnement à la marche.' });
   });
 
   runPeriodicChecks();

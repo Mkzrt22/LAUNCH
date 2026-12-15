@@ -12,9 +12,24 @@ import { openIncidentForm } from '../components/incident-form.js';
 import { alertItem } from '../components/alert-item.js';
 import { pushBanner } from '../components/notifications-card.js';
 import { appointmentItem } from '../components/appointment-item.js';
+import { restraintCard, urgency } from '../components/restraint.js';
 
 const SHIFT_LABEL = { matin: 'équipe du matin', soir: 'équipe du soir', nuit: 'équipe de nuit' };
 const ROLE_LABEL = { aide_soignant: 'AS', infirmier: 'IDE', cadre: 'Cadre', admin: 'Admin' };
+
+/** Contentions en place ou demandant une action (prescription échue) — contrôle RAS en un geste */
+function restraintsCard(list, onChange) {
+  const shown = list.filter((r) => r.applied || r.expired).sort((a, b) => urgency(b) - urgency(a));
+  if (!list.length) return null;
+  const late = shown.filter((r) => urgency(r) >= 4).length;
+  return h('section.card.dash-restraints', null,
+    h('div.card-header', null,
+      h('h2.card-title', null, icon('link'), 'Contentions', late ? h('span.badge.badge-danger.ml-s', null, `${late} en retard`) : null),
+      h('a.btn.btn-sm.btn-ghost', { href: '#/contentions' }, 'Suivi', icon('chevron-right', 'icon-sm'))),
+    shown.length
+      ? h('div', null, shown.map((r) => restraintCard(r, { compact: true, onChange })))
+      : h('div.card-body', null, h('div.muted.small', null, `Aucune contention en place en ce moment (${list.length} prescrite${list.length > 1 ? 's' : ''}).`)));
+}
 
 function greeting() {
   const hNow = Number(nowTime().slice(0, 2)); // « 02 h » en français : on part de « HH:MM »
@@ -121,6 +136,9 @@ export default async function dashboard(ctx) {
             h('div.card-body.stack.gap-s', null,
               d.alerts.length ? d.alerts.map((a) => alertItem(a, { onChange: load })) : empty('check-circle', 'Aucune alerte en cours', 'Tout est sous contrôle.'))),
 
+          // Contentions : surveillance du moment
+          restraintsCard(d.restraints || [], load),
+
           // Transmissions non lues
           h('section.card', null,
             h('div.card-header', null, h('h2.card-title', null, icon('file-text'), 'Transmissions à lire'),
@@ -198,7 +216,7 @@ export default async function dashboard(ctx) {
 
   ctx.setTitle('Accueil');
   ctx.on('sector', load);
-  for (const ev of ['rt:alert', 'rt:transmission', 'rt:care', 'rt:announcement', 'rt:schedule', 'rt:appointment']) ctx.on(ev, debounceLoad());
+  for (const ev of ['rt:alert', 'rt:transmission', 'rt:care', 'rt:announcement', 'rt:schedule', 'rt:appointment', 'rt:restraint']) ctx.on(ev, debounceLoad());
   function debounceLoad() {
     let t;
     return () => { clearTimeout(t); t = setTimeout(load, 600); };

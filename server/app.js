@@ -31,6 +31,7 @@ import auditRoutes from './routes/audit.js';
 import exportsRoutes from './routes/exports.js';
 import pushRoutes from './routes/push.js';
 import agendaRoutes from './routes/agenda.js';
+import restraintRoutes from './routes/restraints.js';
 
 export function createApp() {
   const app = express();
@@ -78,6 +79,7 @@ export function createApp() {
   api.use('/exports', exportsRoutes);
   api.use('/push', pushRoutes);
   api.use('/agenda', agendaRoutes);
+  api.use('/restraints', restraintRoutes);
   api.use('/', settingsRoutes);
   api.use('/', dashboardRoutes);
   app.use('/api', api);
