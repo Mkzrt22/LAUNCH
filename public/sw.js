@@ -40,7 +40,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(networkFirst(req, url));
     return;
   }
-  if (url.pathname === '/sw.js') return;
+  if (url.pathname === '/sw.js' || url.pathname.startsWith('/ical/')) return;
   event.respondWith(staticFirst(req, url));
 });
 

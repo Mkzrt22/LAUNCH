@@ -10,6 +10,7 @@ import {
 } from '../core/format.js';
 import { applyPreferences, logout, setSector } from '../app.js';
 import { notificationsCard } from '../components/notifications-card.js';
+import { calendarCard } from '../components/calendar-card.js';
 
 const APP_VERSION = '1.0.0';
 
@@ -255,6 +256,7 @@ export default async function profile(ctx) {
       notificationsCard(),
       prefCard,
       card('Mon planning — 14 prochains jours', 'calendar', planningBody),
+      calendarCard(),
       card('Mes résultats de formation', 'award', quizBody),
       pwCard,
       card('Installer l\'application', 'download', installBody),

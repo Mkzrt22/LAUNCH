@@ -90,6 +90,16 @@ router.get('/', (req, res) => {
   }));
 });
 
+/** Résidents d'une chambre : étiquettes QR collées dans les chambres */
+router.get('/by-room/:room', (req, res) => {
+  const room = String(req.params.room || '').trim().slice(0, 20);
+  if (!room) throw new HttpError(400, 'Chambre invalide');
+  res.json(q.all(
+    `SELECT id, first_name, last_name, sex, room, status, sector_id FROM residents
+     WHERE archived = 0 AND status IN ('present','hospitalise','absent') AND room = ? COLLATE NOCASE ORDER BY last_name`, room,
+  ));
+});
+
 router.get('/:id', (req, res) => {
   const id = idParam(req.params.id);
   const r = residentOr404(id);

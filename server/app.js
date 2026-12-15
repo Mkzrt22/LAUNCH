@@ -32,6 +32,7 @@ import exportsRoutes from './routes/exports.js';
 import pushRoutes from './routes/push.js';
 import agendaRoutes from './routes/agenda.js';
 import restraintRoutes from './routes/restraints.js';
+import calendarRoutes, { icalFeed } from './routes/calendar.js';
 
 export function createApp() {
   const app = express();
@@ -53,6 +54,9 @@ export function createApp() {
     const s = getSettings();
     res.json({ app_name: s.app_name, establishment_name: s.establishment.name, demo: config.seedDemo && !!q.get("SELECT 1 FROM users WHERE username = 'demo.as'") });
   });
+
+  // Agenda personnel par abonnement (applications d'agenda : pas de session, jeton secret dans l'URL)
+  app.get('/ical/:file', rateLimit({ windowMs: 60 * 1000, max: 30, message: 'Trop de requêtes' }), icalFeed);
 
   app.use('/api', csrfGuard);
   app.use('/api/auth', authRoutes);
@@ -80,6 +84,7 @@ export function createApp() {
   api.use('/push', pushRoutes);
   api.use('/agenda', agendaRoutes);
   api.use('/restraints', restraintRoutes);
+  api.use('/calendar', calendarRoutes);
   api.use('/', settingsRoutes);
   api.use('/', dashboardRoutes);
   app.use('/api', api);

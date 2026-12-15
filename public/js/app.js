@@ -38,6 +38,8 @@ router.route('/admin/audit', P('audit'), { title: "Journal d'audit" });
 router.route('/profil', P('profile'), { title: 'Mon profil' });
 router.route('/imprimer/dlu/:id', P('print-dlu'), { title: 'Dossier de liaison d\'urgence' });
 router.route('/imprimer/releve', P('print-handover'), { title: 'Fiche de relève' });
+router.route('/imprimer/qr', P('print-qr'), { title: 'Étiquettes QR des chambres' });
+router.route('/chambre/:room', P('room'), { title: 'Chambre' });
 
 // ── Navigation ────────────────────────────────────────────────────────
 const NAV = [

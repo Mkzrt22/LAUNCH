@@ -75,6 +75,7 @@ const ENTITIES = {
   appointment: 'Rendez-vous (agenda)',
   push: 'Notifications (appareil)',
   restraint: 'Contention',
+  calendar: 'Lien d\'agenda personnel',
 };
 
 const DETAIL_KEYS = {

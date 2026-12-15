@@ -63,7 +63,8 @@ export default async function loginPage({ onSuccess, username = '', locked = fal
         type: 'button',
         onClick: () => { user.value = u; pass.value = 'Demo2026!'; form.requestSubmit(); },
       }, h('span', null, h('strong', null, role), h('br'), h('span.muted', null, name)), h('span.muted', null, u)))) : null;
-    setTimeout(() => (username ? pass : user).focus(), 50);
+    // Ne vole pas le focus si la personne a déjà commencé à saisir (ou si un gestionnaire de mots de passe a rempli le champ)
+    setTimeout(() => { if (!form.contains(document.activeElement)) (username ? pass : user).focus(); }, 50);
     return h('div', null, form, demo);
   }
 

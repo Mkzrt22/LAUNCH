@@ -154,3 +154,50 @@
   .restraints-page .restraint { break-inside: avoid; background: none; }
   .restraints-page .restraint-actions, .restraints-page .tabs, .restraints-page .restraint-kpis { display: none !important; }
 }
+
+/* ── Étiquettes QR des chambres ── */
+.qr-note { max-width: 210mm; margin: 0 auto 1rem; }
+.qr-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6mm; }
+.qr-large .qr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10mm; }
+.qr-label { display: grid; justify-items: center; align-content: start; gap: 1.5mm; padding: 4mm; border: 1px dashed #999; border-radius: 3mm; text-align: center; break-inside: avoid; page-break-inside: avoid; }
+.qr-label svg { width: 38mm; height: 38mm; display: block; }
+.qr-large .qr-label { padding: 8mm; }
+.qr-large .qr-label svg { width: 70mm; height: 70mm; }
+.qr-room { font-size: 15pt; font-weight: 800; letter-spacing: 0.01em; }
+.qr-large .qr-room { font-size: 22pt; }
+.qr-names { font-size: 9.5pt; font-weight: 600; }
+.qr-sector { font-size: 8.5pt; color: #444; }
+.qr-hint { font-size: 7.5pt; color: #444; line-height: 1.25; max-width: 52mm; }
+.qr-large .qr-hint { font-size: 9pt; max-width: 90mm; }
+@media (max-width: 700px) {
+  .qr-grid, .qr-large .qr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3mm; }
+  .qr-label svg, .qr-large .qr-label svg { width: 100%; height: auto; max-width: 42mm; }
+}
+@media print {
+  .qr-sheet { padding: 0; }
+  .qr-grid { gap: 5mm; }
+  .qr-large .qr-grid { gap: 10mm; }
+  .qr-label { border-color: #bbb; }
+  /* 3 × 4 étiquettes sur une page A4 (marges de 10 mm) */
+  .qr-sheet:not(.qr-large) .qr-label { padding: 2.5mm; gap: 1mm; }
+  .qr-sheet:not(.qr-large) .qr-label svg { width: 32mm; height: 32mm; }
+  .qr-sheet:not(.qr-large) .qr-room { font-size: 14pt; }
+}
+
+/* ── Abonnement au planning (iCalendar) ── */
+.calendar-sub { display: grid; gap: 0.75rem; }
+.calendar-url { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; }
+.calendar-qr { display: flex; gap: 1rem; align-items: center; padding: 0.75rem; border-radius: var(--radius-sm); background: var(--surface-2); }
+.calendar-qr svg { width: 170px; height: 170px; flex: none; border-radius: 6px; }
+.calendar-howto summary { cursor: pointer; font-weight: 600; min-height: var(--tap); display: flex; align-items: center; gap: 0.4rem; }
+.calendar-howto ul { margin: 0.25rem 0 0.5rem 1.2rem; padding: 0; display: grid; gap: 0.25rem; }
+.calendar-privacy .icon { flex: none; margin-top: 0.1rem; }
+/* Repère d'ouverture des encarts repliables (le résumé en flex masque le triangle natif) */
+.calendar-howto summary::after, .restraint-guide summary::after { content: ''; flex: none; width: 0.45em; height: 0.45em; margin: 0 0.35rem 0.2rem auto; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform 0.15s; }
+.calendar-howto[open] summary::after, .restraint-guide[open] summary::after { transform: rotate(-135deg); margin-bottom: -0.2rem; }
+/* Page d'abonnement ouverte depuis le QR code (hors application) */
+.ical-landing { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 1rem; background: var(--bg); }
+.ical-landing .card { width: min(100%, 26rem); }
+.ical-landing h1 { font-size: 1.3rem; margin: 0; }
+.ical-landing .ical-logo { border-radius: 14px; }
+.ical-landing .btn-block { justify-content: center; }

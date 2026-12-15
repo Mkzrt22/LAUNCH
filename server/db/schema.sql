@@ -531,3 +531,11 @@ CREATE TABLE IF NOT EXISTS restraint_events (
   created_at   TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_restraint_events ON restraint_events(restraint_id, created_at);
+
+-- Agenda personnel (abonnement iCalendar) : seule l'empreinte du jeton secret est conservée
+CREATE TABLE IF NOT EXISTS calendar_tokens (
+  user_id      INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  token_hash   TEXT NOT NULL UNIQUE,
+  created_at   TEXT NOT NULL,
+  last_used_at TEXT
+);

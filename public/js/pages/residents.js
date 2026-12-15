@@ -145,6 +145,8 @@ export default async function residentsPage(ctx) {
 
   const actions = [];
   if (can('residents.edit')) {
+    actions.push(h('a.btn', { href: '#/imprimer/qr', attrs: { 'aria-label': 'Étiquettes QR des chambres', title: 'Étiquettes QR des chambres' } },
+      icon('qr'), h('span.btn-label', null, 'Étiquettes QR')));
     actions.push(h('button.btn.btn-primary', {
       attrs: { 'aria-label': 'Nouveau résident' },
       onClick: () => openResidentForm({ onSaved: (r) => navigate(`/residents/${r.id}?tab=fiche`) }),
