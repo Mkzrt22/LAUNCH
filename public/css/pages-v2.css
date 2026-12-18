@@ -107,6 +107,9 @@
   .appt { grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
   .appt-time { flex-direction: row; align-items: baseline; gap: 0.5rem; }
   .agenda-toolbar .select { min-width: 0; flex: 1 1 10rem; }
+  .agenda-toolbar > .row { flex: 1 1 100%; flex-wrap: nowrap; min-width: 0; }
+  .agenda-toolbar > .spacer { display: none; }
+  .agenda-toolbar .agenda-date { flex: 1 1 auto; min-width: 0; }
 }
 @media print {
   .agenda-page .appt { break-inside: avoid; }

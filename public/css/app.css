@@ -352,6 +352,7 @@ hr, .divider { border: 0; border-top: 1px solid var(--border); margin: 1rem 0; }
 .filters { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 1rem; }
 .filters .input, .filters .select { width: auto; min-width: 160px; }
 .filters .grow { flex: 1; min-width: 200px; }
+.filters .grow > .input, .filters .grow > .select { width: 100%; }
 
 /* ── Onglets ───────────────────────────────────────────────────────── */
 .tabs { position: relative; display: flex; gap: 0.25rem; border-bottom: 1px solid var(--border); margin-bottom: 1rem; overflow-x: auto; scrollbar-width: none; }
@@ -745,6 +746,7 @@ a.kpi:hover { text-decoration: none; border-color: var(--primary-100); box-shado
   .page-actions > .select { width: 100%; }
   .filters .input, .filters .select { min-width: 0; flex: 1; }
   .filters .grow { min-width: 0; flex: 1 1 100%; }
+  .filters > input[type=search] { flex: 1 1 100%; }
   .filters > .select { flex: 1 1 140px; }
   .kpi-value { font-size: 1.4rem; }
 }

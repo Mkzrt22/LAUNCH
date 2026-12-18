@@ -154,7 +154,7 @@ export default async function transmissions(ctx) {
     h('div.page-header', null,
       h('div', null, h('h1.page-title', null, 'Transmissions'), h('div.page-subtitle', null, 'Transmissions ciblées : Données – Actions – Résultats')),
       h('div.page-actions', null,
-        h('button.btn', { onClick: (e) => markAllRead(e.currentTarget) }, icon('check', 'icon-sm'), 'Tout marquer comme lu'),
+        h('button.btn', { onClick: (e) => markAllRead(e.currentTarget) }, icon('check', 'icon-sm'), h('span.hide-mobile', null, 'Tout marquer comme lu'), h('span.only-mobile', null, 'Tout lu')),
         can('transmissions.write') ? h('button.btn.btn-primary', { onClick: () => openTransmissionForm({ onSaved: load }) }, icon('plus'), 'Nouvelle transmission') : null)),
     tabsEl,
     h('div.filters.mt-m', null,
