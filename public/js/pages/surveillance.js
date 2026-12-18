@@ -3,7 +3,7 @@
 import { h, icon, mount, debounce } from '../core/dom.js';
 import { state, can, setSector } from '../core/store.js';
 import { api } from '../core/api.js';
-import { empty, errorBox, fail, toast, tabs, sectorSelect, roomBadge, progress, confirm } from '../core/ui.js';
+import { empty, errorBox, fail, toast, tabs, sectorSelect, roomBadge, progress, confirm, haptic } from '../core/ui.js';
 import { today, addDays, dayLabel, shortDate, time, residentName, num, inputToIso, dateFromStr } from '../core/format.js';
 import { setQuery } from '../core/router.js';
 import { openObservationForm, showAlerts } from '../components/observation-form.js';
@@ -71,6 +71,7 @@ export default async function surveillance(ctx) {
     const local = { id: null, ...body, user_id: state.user.id, author: `${state.user.first_name} ${state.user.last_name}`, pending: true };
     r.entries.push(local);
     refreshRow(r);
+    haptic();
     try {
       const res = await api.post('/observations', body, { queue: 'Surveillance' });
       if (res.queued) {

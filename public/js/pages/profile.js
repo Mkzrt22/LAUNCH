@@ -64,6 +64,7 @@ export default async function profile(ctx) {
       h('div.field', null, h('span.field-label', null, 'Taille du texte'),
         segmented([['normal', 'Normale'], ['grand', 'Grande'], ['tres_grand', 'Très grande']], prefs.font_size, (v) => savePref({ font_size: v }))),
       switchInput('Contraste élevé (textes et bordures renforcés)', !!prefs.high_contrast, (v) => savePref({ high_contrast: v })),
+      'vibrate' in navigator ? switchInput('Vibration à chaque validation (soins, surveillance)', prefs.haptics !== false, (v) => savePref({ haptics: v })) : null,
       field('Mon secteur par défaut',
         select(state.sectors.map((s) => [s.id, s.name]), prefs.default_sector || '', {
           placeholder: 'Tous les secteurs',

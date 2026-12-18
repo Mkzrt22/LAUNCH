@@ -11,6 +11,7 @@ import { openObservationForm } from '../components/observation-form.js';
 import { openIncidentForm } from '../components/incident-form.js';
 import { alertItem } from '../components/alert-item.js';
 import { pushBanner } from '../components/notifications-card.js';
+import { newsBanner } from '../components/news-banner.js';
 import { appointmentItem } from '../components/appointment-item.js';
 import { restraintCard, urgency } from '../components/restraint.js';
 
@@ -59,7 +60,8 @@ export default async function dashboard(ctx) {
     }
   }
 
-  const banner = pushBanner(); // conservé entre deux rafraîchissements
+  const banner = pushBanner(); // conservés entre deux rafraîchissements
+  const news = newsBanner();
 
   function render() {
     const d = data;
@@ -83,6 +85,7 @@ export default async function dashboard(ctx) {
             d.care_date !== d.today ? h('span.muted', null, ` · journée de soins du ${shortDate(d.care_date)}`) : null)),
         h('div.page-actions', null, sectorFilter)),
 
+      news,
       banner,
 
       // Fin de poste proche (45 min avant) ou terminée depuis moins de 2 h : poste du planning,

@@ -4,7 +4,7 @@ import { h, icon, mount, debounce } from '../core/dom.js';
 import { state, can, label, setSector } from '../core/store.js';
 import { api } from '../core/api.js';
 import {
-  modal, field, ok, fail, toast, empty, errorBox, roomBadge, riskBadges, progress, categoryIcon, sectorSelect, badge, confirm, withLoading, switchInput,
+  modal, field, ok, fail, toast, empty, errorBox, roomBadge, riskBadges, progress, categoryIcon, sectorSelect, badge, confirm, withLoading, switchInput, haptic,
 } from '../core/ui.js';
 import { careDate, addDays, dayLabel, shortDate, time, residentName, today as todayStr, currentSlot } from '../core/format.js';
 import { setQuery } from '../core/router.js';
@@ -235,7 +235,7 @@ export default async function tournee(ctx) {
   }
 
   function quickValidate(g, t) {
-    if (navigator.vibrate) navigator.vibrate(15);
+    haptic('success');
     return saveLog(t, 'fait');
   }
 
@@ -295,6 +295,7 @@ export default async function tournee(ctx) {
         return;
       }
       m.close();
+      haptic(status === 'fait' ? 'success' : 'tap');
       const saved = await saveLog(t, status, text);
       if (saved && transmitBox.checked) {
         openTransmissionForm({

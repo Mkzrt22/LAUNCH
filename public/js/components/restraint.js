@@ -3,13 +3,12 @@
 import { h, icon } from '../core/dom.js';
 import { state, can } from '../core/store.js';
 import { api } from '../core/api.js';
-import { modal, field, select, checkbox, switchInput, segmented, badge, roomBadge, withLoading, ok, fail, toast, residentSelect, promptText, spinner, errorBox } from '../core/ui.js';
+import { modal, field, select, checkbox, switchInput, segmented, badge, roomBadge, withLoading, ok, fail, toast, residentSelect, promptText, spinner, errorBox, haptic } from '../core/ui.js';
 import { residentName, time, dateTime, relative, today, plural, date as fmtDate, localDateTimeInput, inputToIso } from '../core/format.js';
 import { getResidents } from './residents-cache.js';
 
 export const typeDef = (t) => state.meta.restraint_types?.[t] || { label: 'Contention', hint: '' };
 const CHECK_ITEMS = () => state.meta.restraint_check_items || {};
-const vibrate = (ms = 15) => { try { navigator.vibrate?.(ms); } catch { /* non pris en charge */ } };
 
 /** Durée lisible : « 12 min », « 1 h 05 » */
 export function duration(min) {
@@ -65,7 +64,7 @@ export async function quickCheck(r, onChange, btn) {
   return withLoading(btn, async () => {
     try {
       const res = await api.post(`/restraints/${r.id}/checks`, { items }, { queue: 'Contrôle de contention' });
-      vibrate();
+      haptic();
       if (!res.queued) ok(`Contrôle enregistré — ${residentName(r, { civility: true, room: true })}`);
       onChange?.(res);
     } catch (err) { fail(err); }
@@ -77,7 +76,7 @@ export async function toggleApplied(r, onChange, btn) {
   return withLoading(btn, async () => {
     try {
       const res = await api.post(`/restraints/${r.id}/apply`, { applied: !r.applied }, { queue: r.applied ? 'Retrait de contention' : 'Pose de contention' });
-      vibrate();
+      haptic();
       if (res.warning) toast(res.warning, 'warning', { duration: 8000 });
       else if (!res.queued) ok(r.applied ? 'Contention retirée' : 'Contention mise en place');
       onChange?.(res);
@@ -154,7 +153,7 @@ export function openCheckForm(r, { onSaved } = {}) {
     if (late.open && at.value) body.checked_at = inputToIso(at.value);
     try {
       const res = await api.post(`/restraints/${r.id}/checks`, body, { queue: 'Contrôle de contention' });
-      vibrate(problem ? [30, 60, 30] : 15);
+      haptic(problem ? 'warning' : 'success');
       if (!res.queued) ok(problem ? 'Contrôle enregistré — alerte transmise à l\'équipe' : 'Contrôle enregistré');
       m.close();
       onSaved?.(res);

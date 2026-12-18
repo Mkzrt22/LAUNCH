@@ -9,7 +9,7 @@
 //   ctx.setTitle(titre) : titre affiché dans la barre supérieure
 import { h, icon, mount } from './dom.js';
 import { on as busOn, emit } from './store.js';
-import { loadingPage, errorBox, empty } from './ui.js';
+import { pageSkeleton, errorBox, empty } from './ui.js';
 
 const routes = [];
 let current = null;
@@ -79,7 +79,7 @@ export async function render() {
   current = ctx;
   emit('route', { path, route: match.r });
   if (match.r.title) emit('title', match.r.title);
-  mount(rootEl, loadingPage());
+  mount(rootEl, pageSkeleton());
   try {
     const mod = await match.r.loader();
     if (id !== renderId) return;

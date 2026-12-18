@@ -3,7 +3,7 @@
 import { h, icon } from '../core/dom.js';
 import { state, can } from '../core/store.js';
 import { api } from '../core/api.js';
-import { modal, field, badge, roomBadge, withLoading, ok, fail, confirm, checkbox } from '../core/ui.js';
+import { modal, field, badge, roomBadge, withLoading, ok, fail, confirm, checkbox, haptic } from '../core/ui.js';
 import { residentName, shortDate, dayLabel, today, plural } from '../core/format.js';
 import { openAppointmentForm } from './appointment-form.js';
 
@@ -119,7 +119,7 @@ export function appointmentItem(a, { showResident = true, onChange, day = null, 
         try {
           const res = await api.post(`/agenda/${a.id}/prep`, { item: k, done: checked }, { queue: 'Préparation du rendez-vous' });
           if (!res.queued) a.prep = res.prep;
-          if (checked && navigator.vibrate) navigator.vibrate(15);
+          if (checked) haptic();
         } catch (err) {
           box.input.checked = !checked;
           fail(err);

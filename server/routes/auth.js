@@ -107,6 +107,9 @@ router.patch('/preferences', requireAuth, (req, res) => {
     default_sector: { type: 'int', nullable: true, min: 1 },
     high_contrast: { type: 'bool' },
     sound: { type: 'bool' },
+    haptics: { type: 'bool' },
+    // Dernière édition des nouveautés vue (bandeau « Quoi de neuf ? » de l'accueil)
+    news_seen: { type: 'string', max: 20 },
   }, req.body || {}, { partial: true });
   let prefs = {};
   try { prefs = JSON.parse(req.user.preferences || '{}'); } catch { /* ignore */ }

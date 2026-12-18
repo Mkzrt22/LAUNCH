@@ -9,6 +9,7 @@ import * as idle from './core/idle.js';
 import { toast, count, avatar } from './core/ui.js';
 import { residentName } from './core/format.js';
 import { disablePush, setAppBadge } from './core/push.js';
+import { enablePullToRefresh } from './core/pull-refresh.js';
 
 const app = document.getElementById('app');
 
@@ -38,6 +39,7 @@ router.route('/admin/personnel', P('admin-users'), { title: 'Personnel' });
 router.route('/admin/parametres', P('admin-settings'), { title: 'Paramètres' });
 router.route('/admin/audit', P('audit'), { title: "Journal d'audit" });
 router.route('/profil', P('profile'), { title: 'Mon profil' });
+router.route('/aide', P('help'), { title: 'Aide' });
 router.route('/imprimer/dlu/:id', P('print-dlu'), { title: 'Dossier de liaison d\'urgence' });
 router.route('/imprimer/releve', P('print-handover'), { title: 'Fiche de relève' });
 router.route('/imprimer/qr', P('print-qr'), { title: 'Étiquettes QR des chambres' });
@@ -61,6 +63,7 @@ const NAV = [
   { href: '#/messages', label: 'Messages', icon: 'message', match: /^\/messages/, badgeFn: (b) => (b.messages || 0) + (b.announcements || 0) },
   { href: '#/protocoles', label: 'Protocoles', icon: 'book', match: /^\/protocoles/, badge: 'protocols', badgeCls: 'neutral' },
   { href: '#/formation', label: 'Formation', icon: 'award', match: /^\/formation/ },
+  { href: '#/aide', label: 'Aide', icon: 'help-circle', match: /^\/aide/ },
   { section: 'Encadrement', perm: 'stats.view' },
   { href: '#/pilotage', label: 'Pilotage', icon: 'chart', match: /^\/pilotage/, perm: 'stats.view' },
   { href: '#/admin/personnel', label: 'Personnel', icon: 'user-plus', match: /^\/admin\/personnel/, perm: 'users.manage' },
@@ -259,9 +262,14 @@ async function loadMeta() {
   if (state.sector && !state.sectors.some((s) => s.id === state.sector)) state.sector = null;
 }
 
+// Tirer pour actualiser : seulement dans l'application installée (voir core/pull-refresh.js)
+let stopPullToRefresh = () => {};
+
 async function startApp() {
   await loadMeta();
   renderShell();
+  stopPullToRefresh();
+  stopPullToRefresh = enablePullToRefresh(() => Promise.all([router.render(), realtime.refreshBadges()]));
   realtime.connect();
   idle.start(() => logout({ locked: true }));
   await outbox.refreshCount();
@@ -297,6 +305,7 @@ export async function logout({ locked = false } = {}) {
   idle.stop();
   realtime.disconnect();
   router.stop();
+  stopPullToRefresh();
   await clearLocalData();
   state.user = null;
   state.permissions = new Set();
@@ -314,7 +323,7 @@ on('unauthorized', () => {
   if (!state.user) return;
   toast('Votre session a expiré. Merci de vous reconnecter.', 'warning');
   const username = state.user.username;
-  idle.stop(); realtime.disconnect(); router.stop();
+  idle.stop(); realtime.disconnect(); router.stop(); stopPullToRefresh();
   state.user = null;
   showLogin({ username });
 });

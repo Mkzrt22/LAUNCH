@@ -197,12 +197,29 @@ export function empty(ic, title, text, action, { tone = ic === 'check-circle' ? 
     action ? h('div.mt-m', null, action) : null);
 }
 
+// Retour haptique (téléphones Android ; iOS ne permet pas la vibration depuis le web).
+// Désactivable dans Mon profil. tap : validation simple ; warning : statut à signaler.
+const HAPTICS = { tap: 12, success: 15, warning: [30, 60, 30] };
+export function haptic(kind = 'tap') {
+  if (state.user?.preferences?.haptics === false) return;
+  try { navigator.vibrate?.(HAPTICS[kind] ?? HAPTICS.tap); } catch { /* non pris en charge */ }
+}
+
 export function spinner() {
   return h('div.spinner', { attrs: { role: 'progressbar', 'aria-label': 'Chargement' } });
 }
 
 export function loadingPage() {
   return h('div.page-loading', null, spinner());
+}
+
+// Squelette affiché pendant le chargement d'un écran (apparition retardée pour éviter un flash)
+export function pageSkeleton() {
+  return h('div.page-skeleton', { attrs: { role: 'status', 'aria-label': 'Chargement' } },
+    h('div.skeleton.sk-title'), h('div.skeleton.sk-sub'),
+    h('div.sk-row', null, h('div.skeleton.sk-chip'), h('div.skeleton.sk-chip'), h('div.skeleton.sk-chip')),
+    h('div.sk-grid', null, [0, 1, 2].map(() => h('div.skeleton.sk-card'))),
+    h('div.skeleton.sk-block'), h('div.skeleton.sk-block.short'));
 }
 
 export function errorBox(err, retry) {
