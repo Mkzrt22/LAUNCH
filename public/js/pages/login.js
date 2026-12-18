@@ -51,7 +51,7 @@ export default async function loginPage({ onSuccess, username = '', locked = fal
       error,
       field('Identifiant', user),
       h('div.field', null,
-        h('div.row.between', null, h('label', { htmlFor: 'pw' }, 'Mot de passe'), togglePw),
+        h('div.row.between', null, h('label.field-label', { htmlFor: 'pw' }, 'Mot de passe'), togglePw),
         Object.assign(pass, { id: 'pw' })),
       btn,
       h('p.tiny.muted', null, 'Accès réservé au personnel de l\'établissement. Les connexions et consultations de dossiers sont tracées.'));
@@ -65,7 +65,10 @@ export default async function loginPage({ onSuccess, username = '', locked = fal
       }, h('span', null, h('strong', null, role), h('br'), h('span.muted', null, name)), h('span.muted', null, u)))) : null;
     // Ne vole pas le focus si la personne a déjà commencé à saisir (ou si un gestionnaire de mots de passe a rempli le champ)
     setTimeout(() => { if (!form.contains(document.activeElement)) (username ? pass : user).focus(); }, 50);
-    return h('div', null, form, demo);
+    // Sur téléphone, le panneau de présentation est masqué : lien discret vers la page /decouvrir/
+    const discover = h('p.auth-more.only-mobile', null,
+      h('a', { href: '/decouvrir/' }, icon('sparkles', 'icon-sm'), `Découvrir ${appName}`));
+    return h('div', null, form, demo, discover);
   }
 
   function changeForm() {
@@ -106,8 +109,9 @@ export default async function loginPage({ onSuccess, username = '', locked = fal
 
   mount(panel, mustChange ? changeForm() : loginForm());
 
+  // Repères pour les lecteurs d'écran : présentation (aside) et formulaire (main)
   return h('div.auth', null,
-    h('section.auth-hero', null,
+    h('aside.auth-hero', { attrs: { 'aria-label': `Présentation de ${appName}` } },
       h('div', null,
         h('div.row', null, h('img', { src: '/icons/icon.svg', alt: '', style: { width: '44px', height: '44px' } }), h('strong', { style: { fontSize: '1.3rem' } }, appName)),
         h('h1', null, 'Moins de papier,', h('br'), 'plus de temps pour les résidents.'),
@@ -115,9 +119,11 @@ export default async function loginPage({ onSuccess, username = '', locked = fal
           h('li', null, 'Tournée de soins et traçabilité en un geste'),
           h('li', null, 'Transmissions ciblées partagées en temps réel'),
           h('li', null, 'Surveillance : repas, hydratation, constantes, transit'),
-          h('li', null, 'Alertes automatiques et suivi des risques'),
+          h('li', null, 'Alertes selon les seuils fixés par l\'établissement'),
+          h('li', null, 'Check-list «\u00a0Avant de partir\u00a0» en fin de poste'),
           h('li', null, 'Planning, échanges de postes et messagerie d\'équipe'),
-          h('li', null, 'Protocoles et formation toujours à portée de main'))),
+          h('li', null, 'Protocoles et formation toujours à portée de main')),
+        h('a.auth-discover', { href: '/decouvrir/' }, 'Découvrir toutes les fonctions', icon('chevron-right', 'icon-sm'))),
       h('div.small', { style: { opacity: 0.8 } }, 'Fonctionne sur téléphone, tablette et ordinateur — même hors connexion.')),
-    h('section.auth-panel', null, panel));
+    h('main.auth-panel', null, panel));
 }

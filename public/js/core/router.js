@@ -7,9 +7,9 @@
 //   ctx.onCleanup(fn) : fonction appelée en quittant la page
 //   ctx.on(event, fn) : abonnement au bus d'événements, désabonné automatiquement
 //   ctx.setTitle(titre) : titre affiché dans la barre supérieure
-import { h, mount } from './dom.js';
+import { h, icon, mount } from './dom.js';
 import { on as busOn, emit } from './store.js';
-import { loadingPage, errorBox } from './ui.js';
+import { loadingPage, errorBox, empty } from './ui.js';
 
 const routes = [];
 let current = null;
@@ -61,7 +61,11 @@ export async function render() {
     current = null;
   }
   if (!match) {
-    mount(rootEl, h('div.page', null, h('div.empty', null, h('div.empty-title', null, 'Page introuvable'), h('a', { href: '#/' }, "Retour à l'accueil"))));
+    emit('route', { path, route: null });
+    emit('title', 'Page introuvable');
+    mount(rootEl, h('div.page', null, empty('map', 'Page introuvable', 'Ce lien ne correspond à aucune page de l\'application.',
+      h('a.btn.btn-primary', { href: '#/' }, icon('home'), 'Retour à l\'accueil'))));
+    announcePage('Page introuvable');
     return;
   }
   const params = Object.fromEntries(match.r.keys.map((k, i) => [k, decodeURIComponent(match.m[i + 1])]));

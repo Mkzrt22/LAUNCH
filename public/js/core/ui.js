@@ -188,8 +188,12 @@ export function count(n, cls = '') {
   return n ? h(`span.count${cls ? `.${cls}` : ''}`, null, n > 99 ? '99+' : String(n)) : null;
 }
 
-export function empty(ic, title, text, action) {
-  return h('div.empty', null, icon(ic), h('div.empty-title', null, title), text ? h('div.small', null, text) : null,
+// État vide illustré. tone « success » (vert) pour les bonnes nouvelles : « Tout est fait », « Aucune alerte »…
+// Par défaut, l'icône check-circle prend ce ton.
+export function empty(ic, title, text, action, { tone = ic === 'check-circle' ? 'success' : '' } = {}) {
+  return h(`div.empty${tone ? `.empty-${tone}` : ''}`, null,
+    h('div.empty-art', null, icon(ic)),
+    h('div.empty-title', null, title), text ? h('div.small', null, text) : null,
     action ? h('div.mt-m', null, action) : null);
 }
 

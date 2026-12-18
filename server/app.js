@@ -103,9 +103,13 @@ export function createApp() {
     res.send(swCache);
   });
 
+  // Page de présentation (site vitrine), hors de l'application
+  // (le routeur ignore la barre finale : on ne redirige que l'adresse sans barre)
+  app.get('/decouvrir', (req, res, next) => (req.path.endsWith('/') ? next() : res.redirect(301, '/decouvrir/')));
+
   app.use(staticFiles(config.publicDir, {
     dev: !config.isProd,
-    transform: { '/index.html': injectModulePreloads },
+    transform: { '/index.html': injectModulePreloads, '/decouvrir/index.html': siteMeta },
   }));
 
   // ── Gestion des erreurs ─────────────────────────────────────────────
@@ -126,11 +130,14 @@ export function createApp() {
   return app;
 }
 
+// La page de présentation (et ses captures d'écran) n'est pas mise en cache sur les appareils
+const NOT_CACHED_DIRS = ['/decouvrir'];
+
 function listAssets(dir, base = '') {
   const out = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const rel = `${base}/${entry.name}`;
-    if (entry.isDirectory()) out.push(...listAssets(path.join(dir, entry.name), rel));
+    if (entry.isDirectory()) { if (!NOT_CACHED_DIRS.includes(rel)) out.push(...listAssets(path.join(dir, entry.name), rel)); }
     else if (!['/sw.js'].includes(rel) && !entry.name.startsWith('.')) out.push(rel);
   }
   return out;
@@ -142,6 +149,18 @@ function injectModulePreloads(html) {
   const modules = staticImportGraph(config.publicDir, 'js/app.js').filter((m) => m !== 'js/app.js');
   const links = modules.map((m) => `  <link rel="modulepreload" href="/${m}">`).join('\n');
   return html.replace('</head>', `${links}\n</head>`);
+}
+
+/** Page de présentation : indexation et adresses absolues des aperçus de lien (réseaux sociaux, messageries) */
+export function siteMeta(html) {
+  let out = html;
+  if (config.siteIndexable) out = out.replace('<meta name="robots" content="noindex, nofollow">', '<meta name="robots" content="index, follow">');
+  if (config.publicUrl) {
+    out = out
+      .replace('<meta property="og:image" content="/', `<meta property="og:image" content="${config.publicUrl}/`)
+      .replace('<meta property="og:type"', `<link rel="canonical" href="${config.publicUrl}/decouvrir/">\n  <meta property="og:url" content="${config.publicUrl}/decouvrir/">\n  <meta property="og:type"`);
+  }
+  return out;
 }
 
 function buildServiceWorker() {

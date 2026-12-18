@@ -70,7 +70,7 @@ export default async function dashboard(ctx) {
       can('care.validate') ? h('a.btn.btn-primary.btn-lg', { href: '#/tournee' }, icon('clipboard-check'), 'Ma tournée') : null,
       can('transmissions.write') ? h('button.btn.btn-lg', { onClick: () => openTransmissionForm({ onSaved: load }) }, icon('edit'), 'Transmission') : null,
       can('observations.write') ? h('button.btn.btn-lg', { onClick: () => openObservationForm({ onSaved: load }) }, icon('activity'), 'Surveillance') : null,
-      can('incidents.write') ? h('button.btn.btn-lg', { onClick: () => openIncidentForm({ onSaved: load }) }, icon('flag'), 'Déclarer un événement') : null,
+      can('incidents.write') ? h('button.btn.btn-lg', { onClick: () => openIncidentForm({ onSaved: load }) }, icon('flag'), h('span.hide-mobile', null, 'Déclarer un événement'), h('span.only-mobile', null, 'Événement')) : null,
     ];
 
     const sectorFilter = sectorSelect(state.sector, (v) => setSector(v), { all: 'Tous les secteurs' });

@@ -394,7 +394,15 @@ a.list-item:hover, .list-item.clickable:hover { background: var(--surface-2); te
 .callout-danger { background: var(--danger-bg); border-color: color-mix(in srgb, var(--danger) 30%, transparent); }
 .callout-danger .icon { color: var(--danger); }
 .empty { text-align: center; padding: 2.5rem 1rem; color: var(--text-3); }
-.empty .icon { display: block; width: 2.6rem; height: 2.6rem; margin: 0 auto 0.75rem; opacity: 0.6; }
+.empty > .icon { display: block; width: 2.6rem; height: 2.6rem; margin: 0 auto 0.75rem; opacity: 0.6; }
+/* Illustration des états vides : pastille à halo et deux points décoratifs */
+.empty-art { position: relative; display: grid; place-items: center; width: 3.6rem; height: 3.6rem; margin: 0.6rem auto 1.35rem; border-radius: 50%; color: var(--primary); background: var(--primary-100); box-shadow: 0 0 0 0.6rem var(--primary-50); }
+.empty-art::before, .empty-art::after { content: ''; position: absolute; border-radius: 50%; background: currentColor; }
+.empty-art::before { width: 0.5rem; height: 0.5rem; top: -0.55rem; right: -0.75rem; opacity: 0.35; }
+.empty-art::after { width: 0.35rem; height: 0.35rem; bottom: -0.2rem; left: -0.95rem; opacity: 0.25; }
+.empty .empty-art .icon { width: 1.75rem; height: 1.75rem; margin: 0; opacity: 1; }
+.empty-success .empty-art { color: var(--success); background: var(--success-bg); background: color-mix(in srgb, var(--success) 18%, var(--surface)); box-shadow: 0 0 0 0.6rem var(--success-bg); }
+.empty-success .empty-title { color: var(--text); }
 .empty-title { font-weight: 600; color: var(--text-2); margin-bottom: 0.25rem; }
 .spinner { width: 28px; height: 28px; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 2rem auto; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -467,6 +475,11 @@ a.kpi:hover { text-decoration: none; border-color: var(--primary-100); box-shado
 .auth-hero ul { padding-left: 1.1rem; line-height: 1.9; opacity: 0.95; }
 .auth-panel { display: flex; align-items: center; justify-content: center; padding: 2rem; background: var(--surface); }
 .auth-form { width: 100%; max-width: 380px; }
+.auth-discover { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 1.1rem; padding: 0.5rem 0.75rem 0.5rem 1rem; border: 1px solid rgba(255, 255, 255, 0.5); border-radius: 999px; background: rgba(255, 255, 255, 0.08); color: #fff; font-weight: 600; font-size: 0.92rem; }
+.auth-discover:hover { background: rgba(255, 255, 255, 0.18); text-decoration: none; }
+.auth-discover:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.auth-more { margin-top: 1.4rem; text-align: center; }
+.auth-more a { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600; padding: 0.5rem 0.25rem; }
 .demo-accounts { margin-top: 1.5rem; font-size: 0.85rem; }
 .demo-accounts button { display: flex; width: 100%; justify-content: space-between; gap: 0.5rem; text-align: left; padding: 0.55rem 0.7rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); cursor: pointer; margin-top: 0.4rem; color: var(--text); }
 .demo-accounts button:hover { border-color: var(--primary); }

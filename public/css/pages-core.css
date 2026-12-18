@@ -100,6 +100,14 @@
   .date-nav-label { min-width: 6rem; }
   .status-choices { grid-template-columns: 1fr 1fr; }
 }
+@media (max-width: 560px) {
+  /* Accueil : raccourcis en grille de deux, de même largeur */
+  .quick-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .quick-actions .btn { width: 100%; justify-content: center; padding-inline: 0.6rem; white-space: normal; text-align: center; line-height: 1.2; }
+  /* Tournée : le nom et les repères du résident sur toute la largeur, les actions en dessous */
+  .care-resident .card-header > .grow { flex: 1 1 calc(100% - 3.6rem); min-width: 0; }
+  .care-resident-actions { margin-left: auto; }
+}
 @media (max-width: 520px) {
   .quick-buttons button { min-width: 46px; }
   .page-actions .date-nav { width: 100%; justify-content: space-between; }

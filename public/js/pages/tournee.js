@@ -129,13 +129,17 @@ export default async function tournee(ctx) {
 
   function renderList() {
     if (!data) return;
-    const groups = data.residents.filter(matchesSearch).map((g) => ({ g, tasks: visibleTasks(g) })).filter((x) => x.tasks.length);
+    const found = data.residents.filter(matchesSearch);
+    const groups = found.map((g) => ({ g, tasks: visibleTasks(g) })).filter((x) => x.tasks.length);
     if (!data.residents.length) {
       mount(listEl, empty('clipboard', 'Aucun soin planifié', 'Le plan de soins des résidents de ce secteur est vide pour cette journée.'));
       return;
     }
     if (!groups.length) {
-      mount(listEl, empty('check-circle', filters.todo ? 'Tout est fait !' : 'Aucun résultat', filters.todo ? 'Tous les soins de ce moment sont validés. Merci !' : 'Modifiez les filtres.'));
+      const inSlot = (g) => g.tasks.some((t) => filters.slot === 'all' || t.slot === filters.slot);
+      if (!found.length) mount(listEl, empty('search', 'Aucun résident trouvé', `Aucun résident ne correspond à «\u00a0${filters.q}\u00a0».`));
+      else if (filters.todo && found.some(inSlot)) mount(listEl, empty('check-circle', 'Tout est fait !', 'Tous les soins de ce moment sont validés. Merci !'));
+      else mount(listEl, empty('clock', 'Aucun soin sur ce moment', 'Choisissez un autre moment de la journée.'));
       return;
     }
     mount(listEl, groups.map(({ g, tasks }) => residentCard(g, tasks)));

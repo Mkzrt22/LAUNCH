@@ -109,7 +109,7 @@ export default async function nutritionPage(ctx) {
     const rank = (x) => (x.screening === 'criteres_reunis' ? (x.severe ? 4 : 3) : x.screening === 'a_surveiller' ? 2 : x.missing.includes('taille') ? 1 : 0);
     const list = data.residents.filter((x) => x.resident.status === 'present' && rank(x) > 0).sort((a, b) => rank(b) - rank(a));
     if (!list.length) {
-      mount(body, empty('smile', 'Aucun signe d\'alerte nutritionnel', 'Aucun critère de dénutrition n\'est présent d\'après les pesées et les repas tracés.'));
+      mount(body, empty('smile', 'Aucun signe d\'alerte nutritionnel', 'Aucun critère de dénutrition n\'est présent d\'après les pesées et les repas tracés.', null, { tone: 'success' }));
       return;
     }
     mount(body, list.map((x) => screeningCard(x)));

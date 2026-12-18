@@ -17,6 +17,10 @@ const bool = (v, d = false) => (v === undefined || v === '' ? d : ['1', 'true', 
 const int = (v, d) => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : d; };
 
 const isProd = env.NODE_ENV === 'production';
+/** Origine http(s) valide (« https://exemple.fr »), sinon chaîne vide */
+function originOf(v) {
+  try { const u = new URL(String(v || '').trim()); return ['http:', 'https:'].includes(u.protocol) ? u.origin : ''; } catch { return ''; }
+}
 
 export const config = {
   env: env.NODE_ENV || 'development',
@@ -31,6 +35,10 @@ export const config = {
   cookieSecure: isProd ? true : bool(env.COOKIE_SECURE, false),
   trustProxy: bool(env.TRUST_PROXY, false),
   publicDir: path.join(ROOT_DIR, 'public'),
+  // Adresse publique (aperçus de lien de la page de présentation) : PUBLIC_URL, ou celle fournie par Render
+  publicUrl: originOf(env.PUBLIC_URL || env.RENDER_EXTERNAL_URL),
+  // Page de présentation indexable par les moteurs de recherche : par défaut seulement en démonstration
+  siteIndexable: bool(env.SITE_INDEXABLE, bool(env.SEED_DEMO, !isProd)),
   // Verrouillage du compte après N échecs de connexion pendant X minutes
   maxFailedLogins: 5,
   lockMinutes: 15,

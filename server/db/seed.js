@@ -330,13 +330,19 @@ export async function seedDemo() {
     // Validation des soins : 30 jours d'historique + journée en cours
     const doneSlotsToday = slotOrder.slice(0, Math.max(0, slotOrder.indexOf(slotNow)));
     const careToday = careDate(settings);
+    // Créneau en cours : soins prévus depuis plus de 10 minutes, presque tous déjà validés
+    const minutes = (hhmm) => { const [hh, mm] = hhmm.split(':').map(Number); return hh * 60 + mm; };
+    const slotStart = minutes(settings.slots?.[slotNow]?.start || '00:00');
+    const elapsed = (hhmm) => (minutes(hhmm) - slotStart + 1440) % 1440;
+    const nowInSlot = elapsed(localTime());
+    const doneInCurrentSlot = (t) => t.slot === slotNow && t.time && elapsed(t.time) + 10 <= nowInSlot && chance(0.85);
     for (let d = 30; d >= 0; d--) {
       const date = addDays(careToday, -d);
       const wd = weekdayIndex(date);
       for (const r of residents) {
         for (const t of r.tasks) {
           if (t.days[wd] !== '1') continue;
-          if (d === 0 && !doneSlotsToday.includes(t.slot)) continue;
+          if (d === 0 && !doneSlotsToday.includes(t.slot) && !doneInCurrentSlot(t)) continue;
           if (d > 0 && chance(0.03)) continue; // quelques oublis de traçabilité
           let status = 'fait'; let comment = null;
           const x = rnd();
@@ -418,7 +424,7 @@ export async function seedDemo() {
         const date = addDays(today, -d);
         const meals = [['petit_dejeuner', '08:30', 'matin'], ['dejeuner', '12:45', 'midi'], ['gouter', '16:15', 'apres_midi'], ['diner', '19:00', 'soir']];
         for (const [meal, time, slot] of meals) {
-          if (d === 0 && slotOrder.indexOf(slot) >= slotOrder.indexOf(slotNow)) continue;
+          if (d === 0 && slotOrder.indexOf(slot) > slotOrder.indexOf(slotNow)) continue;
           const pct = Math.max(0, Math.min(100, Math.round((appetite + between(-0.3, 0.2)) * 4) * 25));
           obs(r, 'repas', date, time, pct, null, meal);
         }
@@ -427,7 +433,7 @@ export async function seedDemo() {
           const drinks = [['08:30', 200], ['10:30', 150], ['12:45', 200], ['15:00', 150], ['16:15', 150], ['18:30', 200], ['20:00', 100]];
           for (const [time, ml] of drinks) {
             const slot = time < '11:30' ? 'matin' : time < '14:00' ? 'midi' : time < '18:00' ? 'apres_midi' : 'soir';
-            if (d === 0 && slotOrder.indexOf(slot) >= slotOrder.indexOf(slotNow)) continue;
+            if (d === 0 && slotOrder.indexOf(slot) > slotOrder.indexOf(slotNow)) continue;
             if (lowYesterday && chance(0.5)) continue;
             obs(r, 'hydratation', date, time, Math.round(ml * between(lowYesterday ? 0.4 : 0.7, 1.15) / 10) * 10);
           }
