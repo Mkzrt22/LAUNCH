@@ -124,6 +124,9 @@ export default async function loginPage({ onSuccess, username = '', locked = fal
           h('li', null, 'Planning, échanges de postes et messagerie d\'équipe'),
           h('li', null, 'Protocoles et formation toujours à portée de main')),
         h('a.auth-discover', { href: '/decouvrir/' }, 'Découvrir toutes les fonctions', icon('chevron-right', 'icon-sm'))),
+      // Illustration décorative : masquée quand la hauteur manque (voir app.css)
+      h('div.auth-art', { attrs: { 'aria-hidden': 'true' } },
+        h('img', { src: '/img/soins-ensemble.webp', alt: '', width: 720, height: 709, loading: 'lazy', decoding: 'async' })),
       h('div.small', { style: { opacity: 0.8 } }, 'Fonctionne sur téléphone, tablette et ordinateur — même hors connexion.')),
     h('main.auth-panel', null, panel));
 }

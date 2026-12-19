@@ -266,6 +266,7 @@ Ordres de grandeur **très indicatifs**, à affiner avec des devis.
 - **Contenus intégrés — vigilance particulière** :
   - Certaines **échelles d'évaluation sont protégées** : par exemple l'**échelle de Braden** (droits détenus par ses auteurs) et le **MNA®** (marque et droits de Nestlé). Leur **usage commercial dans un logiciel peut nécessiter une autorisation ou une licence** : contacter les ayants droit avant la commercialisation, ou retirer ces échelles de la version vendue.
   - D'autres échelles sont d'usage plus libre (ex. Norton, Algoplus, échelle de Bristol) mais **vérifier systématiquement** les conditions et citer les sources.
+  - **Illustrations** (écran de connexion, page de présentation) : générées par IA avec Higgsfield. Avant la commercialisation, vérifier que l'abonnement utilisé autorise l'usage commercial des images générées. Leur origine (outil, date, consignes, retouches) est consignée dans [ILLUSTRATIONS.md](ILLUSTRATIONS.md).
   - **Protocoles et fiches** : rédiger ses propres contenus ou obtenir l'autorisation ; citer les recommandations officielles (HAS, sociétés savantes) sans les recopier intégralement ; faire relire par un·e IDE/médecin coordonnateur.
 - **Données** : les données de soins appartiennent à l'établissement (et concernent les résidents) — ne pas les réutiliser (statistiques, IA) sans base juridique, accord contractuel et anonymisation réelle.
 
@@ -317,6 +318,7 @@ Ordres de grandeur **très indicatifs**, à affiner avec des devis.
 - [ ] Import des résidents et des comptes (fichier ou saisie assistée) testé
 - [ ] Contenus (protocoles, fiches) **relus par un·e IDE** et adaptés aux pratiques de l'établissement
 - [ ] Échelles sous licence retirées ou autorisations obtenues
+- [ ] Droits d'usage commercial des illustrations vérifiés (conditions de l'outil de génération)
 - [ ] Comptes et mots de passe de démonstration supprimés de l'instance pilote
 - [ ] Procédure dégradée papier remise à l'établissement
 

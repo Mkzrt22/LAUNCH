@@ -66,7 +66,7 @@ AideSoin est un outil d'**organisation et de traçabilité** des soins : les seu
 - **Notifications push** (Web Push, sans service tiers) : alertes, messages, échanges, rappels de rendez-vous et de contention, fin de poste. Par défaut **sans donnée de santé** (type d'événement et chambre), et pendant les postes seulement pour les alertes et rappels de soins.
 - **Aide intégrée** : fiches pas à pas avec recherche, rubrique « Nouveautés », bandeau de bienvenue.
 - **Confort sur téléphone** : tirer l'écran vers le bas pour actualiser (application installée), vibration à la validation, écrans de chargement, mises en page adaptées.
-- **Page de présentation** publique (`/decouvrir/`) avec captures d'écran, lien depuis l'écran de connexion.
+- **Page de présentation** publique (`/decouvrir/`) avec captures d'écran et illustrations (variante adaptée au mode sombre), lien depuis l'écran de connexion.
 - **Tablette partagée** : verrouillage automatique après inactivité (10 min par défaut), cache effacé à la déconnexion.
 - **Accessibilité** : grandes cibles tactiles, contraste élevé, trois tailles de texte, navigation clavier, libellés pour lecteurs d'écran.
 - **Journée de soins** : la nuit est rattachée à la journée commencée la veille (jusqu'au début du poste du matin).
@@ -226,13 +226,14 @@ server/
   data/               échelles d'évaluation, protocoles, quiz
 public/
   index.html, manifest.webmanifest, sw.js (service worker), icons/
-  decouvrir/          page de présentation publique (HTML, CSS, captures WebP)
+  decouvrir/          page de présentation publique (HTML, CSS, captures et illustrations WebP)
+  img/                illustration de l'écran de connexion
   css/                design system (app.css) + styles par groupe de pages
   js/core/            DOM sécurisé, routeur, API, hors ligne, temps réel, push, graphiques, formatage
   js/components/      formulaires et éléments partagés
   js/pages/           une page = un module chargé à la demande
 tests/                tests d'intégration (node:test)
-docs/                 conformité, plan de lancement, guide utilisateur
+docs/                 conformité, plan de lancement, guide utilisateur, origine des illustrations
 render.yaml           démonstration en ligne sur Render (Blueprint)
 ```
 
@@ -261,3 +262,4 @@ Les tests démarrent l'application sur une base **en mémoire** avec les donnée
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — architecture et référence de l'API
 - [`docs/CONFORMITE.md`](docs/CONFORMITE.md) — RGPD, HDS, référentiels ANS, check-list avant production
 - [`docs/LANCEMENT.md`](docs/LANCEMENT.md) — marché, offre, plan de lancement et pilote
+- [`docs/ILLUSTRATIONS.md`](docs/ILLUSTRATIONS.md) — origine des illustrations (génération IA), retouches, droits à vérifier

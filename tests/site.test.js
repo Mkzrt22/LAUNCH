@@ -90,6 +90,31 @@ describe('page de présentation', () => {
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('content-type'), 'image/webp');
   });
+
+  test('chaque fichier cité par la page (src et srcset, y compris la variante sombre) existe', async () => {
+    const html = await (await fetch(`${srv.base}/decouvrir/`)).text();
+    const urls = new Set();
+    for (const [, v] of html.matchAll(/\ssrc="([^"]+)"/g)) urls.add(v);
+    for (const [, v] of html.matchAll(/\ssrcset="([^"]+)"/g)) {
+      for (const part of v.split(',')) urls.add(part.trim().split(/\s+/)[0]);
+    }
+    const local = [...urls].filter((u) => u.startsWith('/'));
+    assert.ok(local.includes('/decouvrir/img/equipe-sombre-480.webp'), 'variante sombre de l\'illustration absente');
+    for (const u of local) {
+      const res = await fetch(`${srv.base}${u}`);
+      assert.equal(res.status, 200, `${u} introuvable`);
+    }
+  });
+});
+
+describe('écran de connexion', () => {
+  test('illustration servie en WebP et préchargée pour le hors-ligne', async () => {
+    const res = await fetch(`${srv.base}/img/soins-ensemble.webp`);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('content-type'), 'image/webp');
+    const sw = await (await fetch(`${srv.base}/sw.js`)).text();
+    assert.ok(sw.includes('"/img/soins-ensemble.webp"'), 'illustration absente du préchargement');
+  });
 });
 
 describe('nouveautés', () => {

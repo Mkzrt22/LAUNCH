@@ -135,6 +135,11 @@ p { margin: 0; }
 .more-grid span { color: var(--ink-2); font-size: 0.95rem; }
 
 .roles { padding: 5rem 0; }
+/* En-tête à gauche, illustration de l'équipe à droite */
+.roles-intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5rem 3rem; align-items: center; margin-bottom: 2.5rem; }
+.roles-intro .section-head { margin-bottom: 0; }
+.roles-art { display: block; width: 300px; }
+.roles-art img { display: block; width: 100%; height: auto; }
 .role-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
 .role-grid li { border-radius: var(--radius); padding: 1.4rem 1.3rem; background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--primary); }
 .role-grid li:nth-child(2) { border-top-color: #2f6fc6; }
@@ -194,6 +199,7 @@ p { margin: 0; }
   .steps { grid-template-columns: minmax(0, 1fr); }
   .top-nav { display: none; }
   .top-in .btn { margin-left: auto; }
+  .roles-art { width: 240px; }
 }
 @media (max-width: 560px) {
   body { font-size: 1rem; }
@@ -208,4 +214,7 @@ p { margin: 0; }
   .cta-row .btn { flex: 1 1 100%; }
   .features, .roles, .security, .install, .faq { padding: 3.5rem 0; }
   .foot-in a { margin-left: 0; }
+  /* Petit écran : l'illustration passe sous le titre, centrée */
+  .roles-intro { grid-template-columns: minmax(0, 1fr); margin-bottom: 2rem; }
+  .roles-art { width: min(220px, 62vw); margin: 0 auto; }
 }
