@@ -49,20 +49,30 @@ export function deviceLabel() {
   return `${os} · ${browser}${isStandalone() ? ' (application)' : ''}`;
 }
 
-/**
- * Active les notifications sur cet appareil. À appeler directement depuis un geste de
- * l'utilisateur (clic) : c'est une exigence d'iOS.
- */
-export async function enablePush(publicKey) {
-  const permission = await Notification.requestPermission();
-  if (permission !== 'granted') {
-    throw new Error(permission === 'denied'
-      ? 'Les notifications sont bloquées pour AideSoin. Autorisez-les dans les réglages du navigateur ou du téléphone.'
-      : 'Autorisation non accordée.');
-  }
+// Compte qui a activé l'abonnement de ce navigateur : permet de distinguer, à
+// l'ouverture d'une session, la même personne (abonnement à renouveler) d'une autre
+// (abonnement à retirer, sur une tablette partagée).
+const OWNER_KEY = 'aidesoin.pushOwner';
+function getOwner() { try { return localStorage.getItem(OWNER_KEY); } catch { return null; } }
+function setOwner(id) {
+  try {
+    if (id === null || id === undefined) localStorage.removeItem(OWNER_KEY);
+    else localStorage.setItem(OWNER_KEY, String(id));
+  } catch { /* stockage indisponible */ }
+}
+
+let sessionUserId = null;
+
+/** Abonne le navigateur (si besoin) et l'enregistre au nom de la personne connectée. */
+async function subscribeAndRegister(publicKey) {
   const reg = (await registration()) || (await navigator.serviceWorker.ready);
   let sub = await reg.pushManager.getSubscription();
-  if (sub && !sameKey(sub, publicKey)) { await sub.unsubscribe().catch(() => {}); sub = null; }
+  if (sub && !sameKey(sub, publicKey)) {
+    // Clés du serveur changées : l'ancien abonnement ne peut plus servir
+    await api.post('/push/subscriptions/remove', { endpoint: sub.endpoint }).catch(() => {});
+    await sub.unsubscribe().catch(() => {});
+    sub = null;
+  }
   if (!sub) {
     try {
       sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToBytes(publicKey) });
@@ -75,8 +85,66 @@ export async function enablePush(publicKey) {
       throw new Error(msg);
     }
   }
-  return api.post('/push/subscriptions', { ...sub.toJSON(), device_label: deviceLabel() });
+  const res = await api.post('/push/subscriptions', { ...sub.toJSON(), device_label: deviceLabel() });
+  setOwner(sessionUserId);
+  return res;
 }
+
+/**
+ * Active les notifications sur cet appareil. À appeler directement depuis un geste de
+ * l'utilisateur (clic) : c'est une exigence d'iOS.
+ */
+export async function enablePush(publicKey) {
+  const permission = await Notification.requestPermission();
+  if (permission !== 'granted') {
+    throw new Error(permission === 'denied'
+      ? 'Les notifications sont bloquées pour AideSoin. Autorisez-les dans les réglages du navigateur ou du téléphone.'
+      : 'Autorisation non accordée.');
+  }
+  return subscribeAndRegister(publicKey);
+}
+
+async function reconcile(userId) {
+  if (!pushSupport().ok || Notification.permission !== 'granted') return 'skip';
+  const sub = await currentSubscription();
+  if (!sub) return 'none';
+  const cfg = await api.get(`/push/config?endpoint=${encodeURIComponent(sub.endpoint)}`);
+  if (!cfg.enabled) return 'disabled';
+  if (cfg.this_device && sameKey(sub, cfg.public_key)) { setOwner(userId); return 'ok'; }
+  if (!cfg.this_device && getOwner() !== String(userId)) {
+    // Abonnement laissé par un autre compte (session expirée ou verrouillée sans
+    // déconnexion) : cet appareil ne doit plus recevoir ses notifications.
+    await sub.unsubscribe().catch(() => {});
+    setOwner(null);
+    return 'dropped';
+  }
+  // Même personne, abonnement perdu par le serveur (démonstration remise à zéro) ou
+  // clés changées : réenregistré sans nouvelle demande, l'autorisation étant acquise.
+  try {
+    await subscribeAndRegister(cfg.public_key);
+    return 'renewed';
+  } catch {
+    // Impossible sans geste de l'utilisateur (iPhone) : la proposition d'activation réapparaît
+    await (await currentSubscription())?.unsubscribe().catch(() => {});
+    setOwner(null);
+    return 'dropped';
+  }
+}
+
+let syncing = Promise.resolve('none');
+
+/**
+ * À l'ouverture d'une session : remet en cohérence l'abonnement de ce navigateur avec
+ * la personne connectée (voir reconcile). Ne bloque pas le démarrage.
+ */
+export function syncPush(userId) {
+  sessionUserId = userId;
+  syncing = reconcile(userId).catch(() => 'error');
+  return syncing;
+}
+
+/** Attend la fin de la remise en cohérence lancée par syncPush. */
+export function pushSynced() { return syncing; }
 
 /** Désactive les notifications sur cet appareil (et prévient le serveur). */
 export async function disablePush({ silent = false } = {}) {
@@ -85,6 +153,7 @@ export async function disablePush({ silent = false } = {}) {
   let res = null;
   try { res = await api.post('/push/subscriptions/remove', { endpoint: sub.endpoint }); } catch (e) { if (!silent) throw e; }
   await sub.unsubscribe().catch(() => {});
+  setOwner(null);
   return res;
 }
 

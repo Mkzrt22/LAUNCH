@@ -8,7 +8,7 @@ import * as realtime from './core/realtime.js';
 import * as idle from './core/idle.js';
 import { toast, count, avatar } from './core/ui.js';
 import { residentName } from './core/format.js';
-import { disablePush, setAppBadge } from './core/push.js';
+import { disablePush, setAppBadge, syncPush } from './core/push.js';
 import { enablePullToRefresh } from './core/pull-refresh.js';
 
 const app = document.getElementById('app');
@@ -275,6 +275,8 @@ let stopPullToRefresh = () => {};
 
 async function startApp() {
   await loadMeta();
+  // Notifications : abonnement de cet appareil à renouveler ou à retirer (appareil partagé)
+  syncPush(state.user.id);
   renderShell();
   stopPullToRefresh();
   stopPullToRefresh = enablePullToRefresh(() => Promise.all([router.render(), realtime.refreshBadges()]));

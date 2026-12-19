@@ -82,6 +82,12 @@ La journée de soins commence à l'heure de début du moment « matin » (06:45 
 
 - **Web Push sans service tiers** (`server/lib/webpush.js`) : chiffrement `aes128gcm` (RFC 8291) et jeton VAPID ES256 (RFC 8292) avec le module `crypto` de Node. Seuls les services de push connus (Google, Mozilla, Apple, Microsoft, plus `PUSH_EXTRA_HOSTS`) sont contactés (protection SSRF). Un abonnement expiré (404/410) est supprimé.
 - **Confidentialité** (`server/lib/notify.js`) : par défaut, type d'événement et chambre seulement, ni nom ni donnée de santé ; l'aperçu du contenu est une option de l'administrateur. Les catégories cliniques (alertes, rappels, fin de poste) ne sont envoyées que pendant les postes de l'agent si `on_duty_only` (valeur par défaut).
+- **Abonnement de l'appareil** (`public/js/core/push.js`, `syncPush`), vérifié à chaque ouverture de session :
+  - s'il appartient à un autre compte (tablette partagée, session expirée sans déconnexion), il est retiré ;
+  - s'il appartient à la même personne mais que le serveur l'a perdu (base remise à zéro, clés VAPID changées), il est réenregistré sans nouvelle demande, l'autorisation étant déjà accordée ;
+  - quand le réabonnement exige un geste (iPhone), l'invitation à activer réapparaît.
+
+  Le compte qui a activé l'abonnement est mémorisé dans le stockage local de l'appareil (`aidesoin.pushOwner`).
 - **Rappels** (`server/lib/scheduler.js`, chaque minute) : départ en rendez-vous, jeûne (veille au soir et matin), surveillance et mobilisation des contentions, prescription de contention échue (alerte), fin de poste (15 à 30 min avant la fin, s'il reste des points).
 
 ## 5 ter. Interface

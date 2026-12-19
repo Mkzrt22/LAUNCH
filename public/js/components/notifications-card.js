@@ -3,7 +3,7 @@ import { h, icon, mount } from '../core/dom.js';
 import { api } from '../core/api.js';
 import { switchInput, withLoading, ok, fail, toast, confirm, spinner } from '../core/ui.js';
 import { relative, date as frDate, isoDay } from '../core/format.js';
-import { pushSupport, currentSubscription, enablePush, disablePush, isIos } from '../core/push.js';
+import { pushSupport, currentSubscription, enablePush, disablePush, isIos, pushSynced } from '../core/push.js';
 
 const REASONS = {
   'ios-install': () => h('div', null,
@@ -33,6 +33,7 @@ export function notificationsCard() {
 
   async function load() {
     try {
+      await pushSynced();
       mySub = await currentSubscription();
       const qs = mySub ? `?endpoint=${encodeURIComponent(mySub.endpoint)}` : '';
       cfg = await api.get(`/push/config${qs}`);
@@ -165,6 +166,7 @@ export function pushBanner() {
     if (!support.ok && support.reason !== 'ios-install') return;
     let cfg = null;
     if (support.ok) {
+      await pushSynced();
       if (await currentSubscription()) return;
       cfg = await api.get('/push/config').catch(() => null);
       if (!cfg?.enabled) return;

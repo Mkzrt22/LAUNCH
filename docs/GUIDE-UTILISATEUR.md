@@ -267,6 +267,7 @@ Dans **Mon profil → Notifications**, touchez **Activer sur cet appareil** et a
 - Par défaut, une notification indique **seulement** le type d'événement et la chambre (« Alerte critique — chambre 12 ») : ni nom de résident, ni donnée de santé, car elle peut s'afficher sur un écran verrouillé. Touchez-la pour ouvrir l'écran concerné, après connexion.
 - **iPhone / iPad** : installez d'abord l'application sur l'écran d'accueil (iOS 16.4 ou plus récent), puis activez les notifications depuis l'application installée.
 - À la **déconnexion**, l'appareil cesse de recevoir les notifications de votre compte (indispensable sur une tablette partagée).
+- Si une **autre personne se connecte** sur l'appareil sans que vous vous soyez déconnecté(e) (session expirée, écran verrouillé), il cesse aussi de recevoir vos notifications. Chacun active les siennes : l'invitation **Activer** s'affiche sur l'accueil.
 
 ---
 
