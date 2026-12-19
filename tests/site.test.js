@@ -103,7 +103,130 @@ describe('page de présentation', () => {
     for (const u of local) {
       const res = await fetch(`${srv.base}${u}`);
       assert.equal(res.status, 200, `${u} introuvable`);
+      await res.body?.cancel(); // la vidéo n'est pas téléchargée en entier
     }
+  });
+});
+
+describe('vidéo de démonstration', () => {
+  const MP4 = '/decouvrir/video/demo.mp4';
+
+  test('lecteur sans lecture automatique ni préchargement, avec affiche, sous-titres et transcription', async () => {
+    const html = await (await fetch(`${srv.base}/decouvrir/`)).text();
+    const tag = html.match(/<video\b[^>]*>/)?.[0];
+    assert.ok(tag, 'lecteur vidéo absent');
+    assert.match(tag, /\scontrols\b/);
+    assert.match(tag, /\spreload="none"/);
+    assert.match(tag, /\splaysinline\b/);
+    assert.doesNotMatch(tag, /\sautoplay\b/);
+    assert.match(tag, /\sposter="\/decouvrir\/video\/demo-affiche\.webp"/);
+    assert.match(html, /<source src="\/decouvrir\/video\/demo\.mp4" type="video\/mp4">/);
+    assert.match(html, /<track kind="captions" src="\/decouvrir\/video\/demo\.fr\.vtt" srclang="fr" label="Français" default>/);
+    assert.match(html, /<details class="transcript">/);
+    // Le bouton de la présentation mène à la vidéo
+    assert.match(html, /href="#video" data-play-video/);
+    const poster = await fetch(`${srv.base}/decouvrir/video/demo-affiche.webp`);
+    assert.equal(poster.status, 200);
+    assert.equal(poster.headers.get('content-type'), 'image/webp');
+  });
+
+  test('sous-titres WebVTT : type, ordre chronologique, sans chevauchement, lignes courtes', async () => {
+    const res = await fetch(`${srv.base}/decouvrir/video/demo.fr.vtt`);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('content-type'), 'text/vtt; charset=utf-8');
+    const text = await res.text();
+    assert.match(text, /^WEBVTT\n/);
+    const secs = (s) => { const [h, m, x] = s.split(':'); return Number(h) * 3600 + Number(m) * 60 + Number(x); };
+    const cues = [...text.matchAll(/^(\d{2}:\d{2}:\d{2}\.\d{3}) --> (\d{2}:\d{2}:\d{2}\.\d{3})[^\n]*\n((?:.+\n?)+)/gm)]
+      .map(([, a, b, body]) => ({ start: secs(a), end: secs(b), lines: body.trim().split('\n') }));
+    assert.ok(cues.length >= 10, `${cues.length} sous-titres`);
+    let last = 0;
+    for (const c of cues) {
+      assert.ok(c.start >= last, `chevauchement à ${c.start}`);
+      assert.ok(c.end > c.start);
+      assert.ok(c.lines.length <= 2, 'plus de deux lignes');
+      for (const l of c.lines) assert.ok(l.length <= 42, `ligne trop longue : ${l}`);
+      last = c.end;
+    }
+    assert.ok(last < 94.1, 'sous-titre après la fin de la vidéo');
+  });
+
+  test('fichier MP4 servi par plages d\'octets (lecture sur iPhone, avance rapide)', async () => {
+    const fs = await import('node:fs');
+    const size = fs.statSync(new URL(`../public${MP4}`, import.meta.url)).size;
+    const head = await fetch(`${srv.base}${MP4}`, { method: 'HEAD' });
+    assert.equal(head.status, 200);
+    assert.equal(head.headers.get('content-type'), 'video/mp4');
+    assert.equal(head.headers.get('accept-ranges'), 'bytes');
+    assert.equal(Number(head.headers.get('content-length')), size);
+    assert.equal(head.headers.get('content-encoding'), null);
+    const etag = head.headers.get('etag');
+
+    const first = await fetch(`${srv.base}${MP4}`, { headers: { Range: 'bytes=0-99' } });
+    assert.equal(first.status, 206);
+    assert.equal(first.headers.get('content-range'), `bytes 0-99/${size}`);
+    const bytes = Buffer.from(await first.arrayBuffer());
+    assert.equal(bytes.length, 100);
+    assert.equal(bytes.subarray(4, 8).toString('latin1'), 'ftyp');
+
+    const tail = await fetch(`${srv.base}${MP4}`, { headers: { Range: 'bytes=-10' } });
+    assert.equal(tail.status, 206);
+    assert.equal(tail.headers.get('content-range'), `bytes ${size - 10}-${size - 1}/${size}`);
+    assert.equal((await tail.arrayBuffer()).byteLength, 10);
+
+    const beyond = await fetch(`${srv.base}${MP4}`, { headers: { Range: `bytes=${size}-` } });
+    assert.equal(beyond.status, 416);
+    assert.equal(beyond.headers.get('content-range'), `bytes */${size}`);
+    await beyond.arrayBuffer();
+
+    // If-Range : plage accordée pour la même version, fichier entier sinon
+    const same = await fetch(`${srv.base}${MP4}`, { headers: { Range: 'bytes=0-9', 'If-Range': etag } });
+    assert.equal(same.status, 206);
+    await same.arrayBuffer();
+    const other = await fetch(`${srv.base}${MP4}`, { method: 'HEAD', headers: { Range: 'bytes=0-9', 'If-Range': '"autre"' } });
+    assert.equal(other.status, 200);
+    assert.equal(Number(other.headers.get('content-length')), size);
+
+    const cached = await fetch(`${srv.base}${MP4}`, { headers: { 'If-None-Match': etag } });
+    assert.equal(cached.status, 304);
+  });
+
+  test('MP4 optimisé pour le web : l\'index (moov) précède les données (mdat)', async () => {
+    const res = await fetch(`${srv.base}${MP4}`, { headers: { Range: 'bytes=0-65535' } });
+    const buf = Buffer.from(await res.arrayBuffer());
+    const boxes = [];
+    for (let i = 0; i + 8 <= buf.length && boxes.length < 8;) {
+      const len = buf.readUInt32BE(i);
+      boxes.push(buf.subarray(i + 4, i + 8).toString('latin1'));
+      if (len < 8) break;
+      i += len;
+    }
+    assert.equal(boxes[0], 'ftyp');
+    assert.ok(boxes.includes('moov'), `boîtes lues : ${boxes.join(', ')}`);
+    assert.ok(!boxes.includes('mdat') || boxes.indexOf('moov') < boxes.indexOf('mdat'));
+  });
+
+  test('lecture de l\'en-tête Range', async () => {
+    const { parseRange } = await import('../server/lib/static.js');
+    assert.deepEqual(parseRange('bytes=0-99', 1000), { start: 0, end: 99 });
+    assert.deepEqual(parseRange('bytes=500-', 1000), { start: 500, end: 999 });
+    assert.deepEqual(parseRange('bytes=-100', 1000), { start: 900, end: 999 });
+    assert.deepEqual(parseRange('bytes=-5000', 1000), { start: 0, end: 999 });
+    assert.deepEqual(parseRange('bytes=900-5000', 1000), { start: 900, end: 999 });
+    assert.equal(parseRange('bytes=1000-', 1000), 'unsatisfiable');
+    assert.equal(parseRange('bytes=-0', 1000), 'unsatisfiable');
+    assert.equal(parseRange('bytes=0-', 0), 'unsatisfiable');
+    // Ignorés : le fichier entier est envoyé
+    for (const h of [undefined, '', 'bytes=5-3', 'bytes=0-1,5-6', 'items=0-5', 'bytes=-', 'bytes=a-b']) {
+      assert.equal(parseRange(h, 1000), null, String(h));
+    }
+  });
+
+  test('le service worker laisse passer la vidéo (plages d\'octets) sans la mettre en cache', async () => {
+    const sw = await (await fetch(`${srv.base}/sw.js`)).text();
+    assert.doesNotMatch(sw, /\/decouvrir\/video/);
+    assert.match(sw, /req\.headers\.has\('range'\)/);
+    assert.match(sw, /req\.destination === 'video'/);
   });
 });
 

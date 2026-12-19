@@ -6,6 +6,8 @@ Les images sont en PNG 2K, format 4:3, sur fond transparent, avec deux variantes
 
 Ce document garde la trace de leur origine, comme le demande la liste de contrôle de [LANCEMENT.md](LANCEMENT.md) (§ 9.4).
 
+Les plans animés de la vidéo de démonstration partent de ces illustrations : leur origine est décrite dans [VIDEO.md](VIDEO.md).
+
 > **Avant la commercialisation** : vérifier que l'abonnement Higgsfield utilisé autorise l'usage commercial des images générées.
 
 ## Fichiers

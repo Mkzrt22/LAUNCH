@@ -41,6 +41,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (url.pathname === '/sw.js' || url.pathname.startsWith('/ical/')) return;
+  // Vidéo de la page de présentation : lue par plages d'octets, directement par le navigateur
+  // (Safari ne lit pas une vidéo relayée par un service worker sans réponses 206)
+  if (req.headers.has('range') || req.destination === 'video' || req.destination === 'audio') return;
   event.respondWith(staticFirst(req, url));
 });
 

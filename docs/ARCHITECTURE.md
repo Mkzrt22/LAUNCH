@@ -18,6 +18,8 @@ Navigateur (PWA)                                   Serveur Node.js 22
 
 Le même serveur sert aussi la **page de présentation** publique `/decouvrir/` (HTML statique, sans script en ligne) et le flux iCalendar `/ical/<jeton>.ics` des agents qui ont abonné leur agenda.
 
+Les fichiers statiques (`server/lib/static.js`) sont compressés (Brotli ou gzip) et gardés en mémoire, sauf les vidéos : elles sont lues sur le disque et servies par plages d'octets (requêtes `Range`, réponses 206), comme l'exige Safari.
+
 Principes :
 - **Aucune étape de compilation** : le code du navigateur est servi tel quel (modules ES).
 - **Une seule dépendance** côté serveur (Express). SQLite est intégré à Node.js 22.
@@ -74,7 +76,7 @@ La journée de soins commence à l'heure de début du moment « matin » (06:45 
 
 ## 5. Hors ligne
 
-- **Service worker** (`/sw.js`, généré par le serveur avec la version des fichiers) : fichiers statiques en cache d'abord ; lectures d'API usuelles en réseau d'abord avec repli sur le cache.
+- **Service worker** (`/sw.js`, généré par le serveur avec la version des fichiers) : fichiers statiques en cache d'abord ; lectures d'API usuelles en réseau d'abord avec repli sur le cache. La page de présentation n'est pas mise en cache, et les requêtes vidéo (plages d'octets) passent directement au réseau.
 - **File d'attente** (IndexedDB) : les saisies terrain (validations de soins, transmissions, surveillances, pesées, contrôles de contention, rendez-vous, déclarations) faites sans réseau sont stockées avec l'identifiant de l'utilisateur et un `client_uuid`, puis rejouées automatiquement. Le serveur ignore un `client_uuid` déjà reçu (pas de doublon).
 - À la déconnexion volontaire, le cache d'API est vidé et l'appareil se désabonne des notifications du compte.
 

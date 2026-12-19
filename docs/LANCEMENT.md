@@ -110,7 +110,7 @@ Segments à considérer :
 
 - Démo fonctionnelle avec **données fictives** (déjà disponible dans le dépôt), publiable en ligne en quelques minutes pour la faire essayer sur téléphone (`render.yaml`, voir le README).
 - Positionnement réglementaire écrit (cf. CONFORMITE.md) et formulations commerciales relues.
-- Supports : page de présentation en ligne (`/decouvrir/`, captures réelles de l'application), présentation de 10 diapositives, fiche produit d'une page, vidéo démo de 2 minutes.
+- Supports : page de présentation en ligne (`/decouvrir/`, captures réelles de l'application et vidéo de démonstration de 1 min 34, sous-titrée), présentation de 10 diapositives, fiche produit d'une page.
 
 ### Étape 1 — Validation terrain (semaines 2 à 8)
 
@@ -267,6 +267,7 @@ Ordres de grandeur **très indicatifs**, à affiner avec des devis.
   - Certaines **échelles d'évaluation sont protégées** : par exemple l'**échelle de Braden** (droits détenus par ses auteurs) et le **MNA®** (marque et droits de Nestlé). Leur **usage commercial dans un logiciel peut nécessiter une autorisation ou une licence** : contacter les ayants droit avant la commercialisation, ou retirer ces échelles de la version vendue.
   - D'autres échelles sont d'usage plus libre (ex. Norton, Algoplus, échelle de Bristol) mais **vérifier systématiquement** les conditions et citer les sources.
   - **Illustrations** (écran de connexion, page de présentation) : générées par IA avec Higgsfield. Avant la commercialisation, vérifier que l'abonnement utilisé autorise l'usage commercial des images générées. Leur origine (outil, date, consignes, retouches) est consignée dans [ILLUSTRATIONS.md](ILLUSTRATIONS.md).
+  - **Vidéo de démonstration** : voix off, musique et plans illustrés générés par IA avec Higgsfield (modèles ElevenLabs pour la voix et la musique). Mêmes vérifications avant la commercialisation ; origine détaillée dans [VIDEO.md](VIDEO.md). L'écran de fin affiche l'adresse de la démonstration : à refaire en cas de changement d'adresse.
   - **Protocoles et fiches** : rédiger ses propres contenus ou obtenir l'autorisation ; citer les recommandations officielles (HAS, sociétés savantes) sans les recopier intégralement ; faire relire par un·e IDE/médecin coordonnateur.
 - **Données** : les données de soins appartiennent à l'établissement (et concernent les résidents) — ne pas les réutiliser (statistiques, IA) sans base juridique, accord contractuel et anonymisation réelle.
 
@@ -318,7 +319,7 @@ Ordres de grandeur **très indicatifs**, à affiner avec des devis.
 - [ ] Import des résidents et des comptes (fichier ou saisie assistée) testé
 - [ ] Contenus (protocoles, fiches) **relus par un·e IDE** et adaptés aux pratiques de l'établissement
 - [ ] Échelles sous licence retirées ou autorisations obtenues
-- [ ] Droits d'usage commercial des illustrations vérifiés (conditions de l'outil de génération)
+- [ ] Droits d'usage commercial des illustrations et de la vidéo (voix off, musique, plans animés) vérifiés (conditions de l'outil de génération)
 - [ ] Comptes et mots de passe de démonstration supprimés de l'instance pilote
 - [ ] Procédure dégradée papier remise à l'établissement
 
