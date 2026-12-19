@@ -234,6 +234,7 @@ public/
   js/components/      formulaires et éléments partagés
   js/pages/           une page = un module chargé à la demande
 tests/                tests d'intégration (node:test)
+tools/video/          fabrication de la vidéo de démonstration (captures, titres, montage, sous-titres)
 docs/                 conformité, plan de lancement, guide utilisateur, origine des illustrations et de la vidéo
 render.yaml           démonstration en ligne sur Render (Blueprint)
 ```

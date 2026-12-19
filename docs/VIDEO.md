@@ -120,9 +120,11 @@ Environ 38 crédits Higgsfield :
 
 ## Mettre à jour la vidéo
 
-Les fichiers d'origine (phrases, musique, plans animés) se retrouvent dans l'historique Higgsfield du compte, grâce aux identifiants ci-dessus. Cas les plus probables :
+Les outils de fabrication sont dans [`tools/video/`](../tools/video/README.md) : captures de l'application, titres, montage, sous-titres. Le mode d'emploi y est détaillé étape par étape. Les fichiers d'origine (phrases, musique, plans animés) se retrouvent dans l'historique Higgsfield du compte, grâce aux identifiants ci-dessus.
 
-- **Nouvelle adresse pour la démonstration** (nom de domaine) : l'écran de fin affiche `aidesoin-demo.onrender.com`. Refaire le texte de fin et le montage ; voix et musique inchangées.
+Cas les plus probables :
+
+- **Nouvelle adresse pour la démonstration** (nom de domaine) : l'écran de fin affiche `aidesoin-demo.onrender.com`. Refaire les titres avec la nouvelle adresse (`DEMO_HOST`), puis le montage ; voix et musique inchangées.
 - **Écrans modifiés** : réenregistrer les plans concernés sur la démonstration. Voix et musique restent les mêmes tant que le texte ne change pas.
 - **Texte modifié** : regénérer la phrase avec la même voix et le même modèle, puis recaler le plan, les sous-titres et la transcription de la page.
 
