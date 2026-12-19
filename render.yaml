@@ -1,0 +1,41 @@
+# ─── AideSoin — démonstration en ligne sur Render (Blueprint) ───────────────
+#
+# Mise en ligne en quelques clics : sur https://dashboard.render.com,
+# « New » › « Blueprint », choisir ce dépôt, puis « Apply ».
+# L'application est ensuite accessible à l'adresse https://<nom-du-service>.onrender.com
+# (à ouvrir sur le téléphone, puis « Ajouter à l'écran d'accueil »).
+#
+# ⚠ DÉMONSTRATION UNIQUEMENT, AVEC DES DONNÉES FICTIVES.
+#   • Formule gratuite : le disque n'est pas conservé. La base de démonstration est
+#     recréée à chaque redémarrage, redéploiement ou mise en veille (après 15 min sans
+#     visite ; le réveil prend environ une minute). Les saisies faites pendant l'essai
+#     disparaissent alors.
+#   • Ne JAMAIS y saisir de données réelles de résidents : les données de santé doivent
+#     être hébergées chez un hébergeur certifié HDS (voir docs/CONFORMITE.md).
+#   • Notifications push : les clés VAPID sont recréées avec la base. Pour que les
+#     abonnements des téléphones survivent aux redémarrages, générer une paire de clés
+#     (npm run vapid) et l'ajouter dans le tableau de bord Render, onglet « Environment »
+#     du service : VAPID_PUBLIC_KEY et VAPID_PRIVATE_KEY (jamais dans ce fichier).
+#
+# Référence : https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: aidesoin-demo
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Charge l'établissement fictif (comptes demo.as, demo.ide, demo.cadre, admin)
+      - key: SEED_DEMO
+        value: "1"
+      # Render place l'application derrière son proxy HTTPS
+      - key: TRUST_PROXY
+        value: "1"
+      - key: TZ_ESTABLISHMENT
+        value: Europe/Paris

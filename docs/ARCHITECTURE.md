@@ -10,9 +10,13 @@ Navigateur (PWA)                                   Serveur Node.js 22
 │  pages/  chargées à la       │ ◀─── SSE ─────── │  authentification (cookie session)   │
 │          demande             │  (temps réel)    │  routes REST /api/...                │
 │ service worker (sw.js)       │                  │  règles d'alerte (périodiques)       │
-│ IndexedDB : file hors ligne  │                  │ SQLite (node:sqlite, mode WAL)       │
-└──────────────────────────────┘                  └─────────────────────────────────────┘
+│ IndexedDB : file hors ligne  │                  │  rappels (chaque minute)             │
+│ notifications (Push API)     │ ◀── Web Push ─── │  envoi Web Push (RFC 8291 / 8292)    │
+└──────────────────────────────┘   (FCM, APNs…)   │ SQLite (node:sqlite, mode WAL)       │
+                                                  └─────────────────────────────────────┘
 ```
+
+Le même serveur sert aussi la **page de présentation** publique `/decouvrir/` (HTML statique, sans script en ligne) et le flux iCalendar `/ical/<jeton>.ics` des agents qui ont abonné leur agenda.
 
 Principes :
 - **Aucune étape de compilation** : le code du navigateur est servi tel quel (modules ES).
@@ -39,6 +43,12 @@ Principes :
 | `protocols`, `protocol_acks`, `quiz_results` | Protocoles versionnés, lectures attestées, résultats de formation |
 | `audit_log` | Journal d'audit (qui, quoi, quand, IP) |
 | `settings` | Paramètres de l'établissement (JSON) |
+| `push_subscriptions`, `app_secrets` | Abonnements Web Push par appareil ; clés VAPID et adresse publique |
+| `appointments` | Agenda des résidents : rendez-vous, préparation (JSON), transport, retour, rappels envoyés |
+| `restraints`, `restraint_checks`, `restraint_events` | Prescriptions de contention, contrôles de surveillance, historique (pose, retrait, reconduction, arrêt) |
+| `nutrition_assessments` | Bilans nutritionnels (critères cliniques, conclusion, mesures) |
+| `calendar_tokens` | Liens d'abonnement iCalendar (empreinte du jeton seulement) |
+| `shift_reminders` | Rappels de fin de poste déjà envoyés (un par agent et par poste) |
 
 Les éléments de dossier ne sont jamais effacés physiquement : `deleted_at` / `deleted_by` (suppression logique tracée).
 
@@ -60,13 +70,25 @@ La journée de soins commence à l'heure de début du moment « matin » (06:45 
 
 ## 4. Temps réel
 
-`GET /api/events` (Server-Sent Events). Types d'événements : `transmission`, `alert`, `message`, `announcement`, `care`, `observation`, `incident`, `wound`, `assessment`, `schedule`, `swap`, `resident`, `protocol`, `settings`. Les données transmises sont minimales (identifiants) : le client recharge ce dont il a besoin via l'API, avec ses propres droits.
+`GET /api/events` (Server-Sent Events). Types d'événements : `transmission`, `alert`, `message`, `announcement`, `care`, `observation`, `incident`, `wound`, `assessment`, `schedule`, `swap`, `resident`, `protocol`, `settings`, `appointment`, `restraint`, `nutrition`. Les données transmises sont minimales (identifiants) : le client recharge ce dont il a besoin via l'API, avec ses propres droits.
 
 ## 5. Hors ligne
 
 - **Service worker** (`/sw.js`, généré par le serveur avec la version des fichiers) : fichiers statiques en cache d'abord ; lectures d'API usuelles en réseau d'abord avec repli sur le cache.
-- **File d'attente** (IndexedDB) : les saisies terrain (validations de soins, transmissions, surveillances, déclarations) faites sans réseau sont stockées avec l'identifiant de l'utilisateur et un `client_uuid`, puis rejouées automatiquement. Le serveur ignore un `client_uuid` déjà reçu (pas de doublon).
-- À la déconnexion volontaire, le cache d'API est vidé.
+- **File d'attente** (IndexedDB) : les saisies terrain (validations de soins, transmissions, surveillances, pesées, contrôles de contention, rendez-vous, déclarations) faites sans réseau sont stockées avec l'identifiant de l'utilisateur et un `client_uuid`, puis rejouées automatiquement. Le serveur ignore un `client_uuid` déjà reçu (pas de doublon).
+- À la déconnexion volontaire, le cache d'API est vidé et l'appareil se désabonne des notifications du compte.
+
+## 5 bis. Notifications push et rappels
+
+- **Web Push sans service tiers** (`server/lib/webpush.js`) : chiffrement `aes128gcm` (RFC 8291) et jeton VAPID ES256 (RFC 8292) avec le module `crypto` de Node. Seuls les services de push connus (Google, Mozilla, Apple, Microsoft, plus `PUSH_EXTRA_HOSTS`) sont contactés (protection SSRF). Un abonnement expiré (404/410) est supprimé.
+- **Confidentialité** (`server/lib/notify.js`) : par défaut, type d'événement et chambre seulement, ni nom ni donnée de santé ; l'aperçu du contenu est une option de l'administrateur. Les catégories cliniques (alertes, rappels, fin de poste) ne sont envoyées que pendant les postes de l'agent si `on_duty_only` (valeur par défaut).
+- **Rappels** (`server/lib/scheduler.js`, chaque minute) : départ en rendez-vous, jeûne (veille au soir et matin), surveillance et mobilisation des contentions, prescription de contention échue (alerte), fin de poste (15 à 30 min avant la fin, s'il reste des points).
+
+## 5 ter. Interface
+
+- **Routeur** à base de `#/chemin?param=…` ; chaque page est un module chargé à la demande, avec squelette de chargement et page « introuvable ».
+- **Aide intégrée** (`pages/help.js`) et **nouveautés** (`core/news.js`) : la dernière version vue est enregistrée dans les préférences (`news_seen`) pour n'afficher le bandeau qu'une fois.
+- **Application installée** : tirer pour actualiser (`core/pull-refresh.js`), vibration courte à la validation (`haptic()` dans `core/ui.js`, désactivable).
 
 ## 6. Référence de l'API
 
@@ -77,6 +99,8 @@ Toutes les routes sont préfixées par `/api`, échangent du JSON et exigent l'e
 |---|---|---|
 | GET | `/health` | État du service |
 | GET | `/settings/public` | Nom de l'application et de l'établissement, mode démonstration |
+| GET | `/ical/<jeton>.ics` *(hors `/api`)* | Planning personnel au format iCalendar (jeton secret, révocable ; 30 requêtes / min) |
+| GET | `/decouvrir/` *(hors `/api`)* | Page de présentation (balises de partage selon `PUBLIC_URL`, indexation selon `SITE_INDEXABLE`) |
 
 ### Authentification — `/auth`
 | Méthode | Route | Description |
@@ -85,7 +109,7 @@ Toutes les routes sont préfixées par `/api`, échangent du JSON et exigent l'e
 | POST | `/auth/logout` | Ferme la session |
 | GET | `/auth/me` | Utilisateur courant, permissions, date du jour, journée de soins, poste et moment en cours (`{ user: null }` sans session) |
 | POST | `/auth/change-password` | `{ current, next }` |
-| PATCH | `/auth/preferences` | Thème, taille du texte, contraste, secteur par défaut |
+| PATCH | `/auth/preferences` | Thème, taille du texte, contraste, secteur par défaut, vibration (`haptics`), dernière nouveauté vue (`news_seen`) |
 
 ### Référentiels et paramètres
 | Méthode | Route | Description |
@@ -114,6 +138,7 @@ Toutes les routes sont préfixées par `/api`, échangent du JSON et exigent l'e
 | PATCH | `/residents/:id` | [residents.edit] tout le dossier ; [residents.edit_life] habitudes, préférences, horaires, appareillages uniquement |
 | POST | `/residents/:id/archive` [residents.edit] | Sortie / archivage |
 | GET | `/residents/:id/timeline` | Chronologie (`days`) |
+| GET | `/residents/by-room/:room` | Résident(s) d'une chambre (étiquettes QR) |
 
 ### Soins — `/care`
 | Méthode | Route | Description |
@@ -176,6 +201,42 @@ Règles automatiques (`server/lib/alerts.js`) : seuils de température, SpO₂, 
 | GET | `/assessments` | Historique (`resident_id`) |
 | POST | `/assessments` [assessments.write] | `{ resident_id, scale, answers }` → score calculé par le serveur, alerte / mise à jour du risque si nécessaire |
 
+### Agenda des résidents — `/agenda`
+| Méthode | Route | Description |
+|---|---|---|
+| GET | `/agenda` | Rendez-vous d'une période (`from`, `to` : 3 mois au plus, `sector`, `resident_id`, `kind`, `include_cancelled=1`) |
+| GET | `/agenda/resident/:id`, `/agenda/:id` | Rendez-vous d'un résident / détail |
+| POST / PATCH | `/agenda[/:id]` [agenda.write] | Création / modification (type, date, heure, départ, lieu, transport, accompagnement, préparation) |
+| POST | `/agenda/:id/prep` [agenda.write] | `{ item, done }` — cocher un élément de préparation |
+| POST | `/agenda/:id/done`, `/agenda/:id/cancel`, `/agenda/:id/reopen` [agenda.write] | Réalisé (retour), annulé (motif), rouvert |
+| DELETE | `/agenda/:id` [agenda.delete] | Suppression (saisie erronée) |
+
+### Contentions — `/restraints`
+| Méthode | Route | Description |
+|---|---|---|
+| GET | `/restraints`, `/restraints/resident/:id`, `/restraints/:id` | Prescriptions en cours (retards de surveillance, échéances), historique |
+| POST / PATCH | `/restraints[/:id]` [restraints.manage] | Prescription : dispositif, motif, alternatives essayées, prescripteur, horaires, surveillance, mobilisation, validité, information, annexe |
+| POST | `/restraints/:id/renew`, `/restraints/:id/stop` [restraints.manage] | Reconduction / arrêt (motif) |
+| POST | `/restraints/:id/apply` [restraints.check] | `{ applied, comment? }` — mise en place / retrait |
+| POST | `/restraints/:id/checks` [restraints.check] | `{ items, still_applied, comment?, checked_at?, client_uuid? }` — contrôle ; un point non conforme lève une alerte (critique pour la respiration) |
+
+### Nutrition — `/nutrition`
+| Méthode | Route | Description |
+|---|---|---|
+| GET | `/nutrition` | Vue d'ensemble d'un secteur : pesées du mois, critères de dénutrition, indicateurs |
+| GET | `/nutrition/resident/:id` | Poids, IMC, apports 7 et 14 jours, critères HAS 2021, bilans |
+| POST | `/nutrition/resident/:id/assessments` [nutrition.assess] | Bilan nutritionnel (critères cliniques, conclusion, mesures) |
+
+### Notifications et agenda personnel — `/push`, `/calendar`
+| Méthode | Route | Description |
+|---|---|---|
+| GET | `/push/config` | Clé publique VAPID, catégories, préférences, appareils abonnés |
+| POST | `/push/subscriptions` | Abonnement de l'appareil (`endpoint`, `p256dh`, `auth`, `device_label`) |
+| POST / DELETE | `/push/subscriptions/remove`, `/push/subscriptions/:id` | Désabonnement |
+| PUT | `/push/prefs` | `{ categories?, on_duty_only? }` |
+| POST | `/push/test` | Notification de test |
+| GET / POST / DELETE | `/calendar/token` | État / création (le lien n'est renvoyé qu'une fois, l'ancien est révoqué) / désactivation du lien iCalendar |
+
 ### Planning — `/schedule`
 | Méthode | Route | Description |
 |---|---|---|
@@ -221,6 +282,7 @@ Règles automatiques (`server/lib/alerts.js`) : seuils de température, SpO₂, 
 | GET | `/dashboard` | Accueil (`sector`) |
 | GET | `/search` | Recherche globale (`q`) : résidents, protocoles, personnel |
 | GET | `/handover` | Fiche de relève d'une journée de soins (`date`, `sector`) |
+| GET | `/end-of-shift` | Check-list « Avant de partir » du poste en cours ou choisi (`shift`, `sector`) |
 | GET | `/stats` [stats.view] | Indicateurs (`days`) : GIR/GMP, chutes, événements, alertes, transmissions, observations, plaies, protocoles, quiz |
 
 ### Journal et exports

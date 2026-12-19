@@ -146,12 +146,12 @@ hr, .divider { border: 0; border-top: 1px solid var(--border); margin: 1rem 0; }
 /* ── Coquille de l'application ─────────────────────────────────────── */
 .shell { min-height: 100vh; display: grid; grid-template-columns: var(--sidebar-w) 1fr; grid-template-rows: var(--topbar-h) 1fr; grid-template-areas: 'side top' 'side main'; }
 .topbar {
-  grid-area: top; position: sticky; top: 0; z-index: 30;
+  grid-area: top; position: sticky; top: 0; z-index: 30; min-width: 0;
   display: flex; align-items: center; gap: 0.75rem; padding: 0 1.25rem;
   background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
 }
-.topbar-title { font-weight: 650; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar-title { font-weight: 650; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .topbar .search-box { flex: 1; max-width: 420px; position: relative; }
 .topbar .search-box .input { padding-left: 2.3rem; height: 40px; background: var(--surface-2); }
 .topbar .search-box .icon { position: absolute; left: 0.7rem; top: 50%; transform: translateY(-50%); color: var(--text-3); }
@@ -163,6 +163,7 @@ hr, .divider { border: 0; border-top: 1px solid var(--border); margin: 1rem 0; }
 .status-pill { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; padding: 0.25rem 0.6rem; border-radius: 99px; background: var(--surface-3); color: var(--text-2); white-space: nowrap; }
 .status-pill.offline { background: var(--warning-bg); color: var(--warning); }
 .status-pill.sync { background: var(--info-bg); color: var(--info); }
+.status-pill.demo-pill { background: var(--primary-50); color: var(--primary-600); font-weight: 600; flex: none; }
 
 .sidebar {
   grid-area: side; position: sticky; top: 0; height: 100vh; overflow-y: auto;

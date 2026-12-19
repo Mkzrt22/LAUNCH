@@ -1,8 +1,10 @@
 # AideSoin
 
-**L'application des équipes soignantes en EHPAD** — tournée de soins, transmissions ciblées, surveillance des résidents, alertes automatiques, planning, messagerie d'équipe, protocoles et formation.
+**L'application des équipes soignantes en EHPAD** — tournée de soins, transmissions ciblées, surveillance des résidents, alertes selon les seuils de l'établissement, check-list de fin de poste, agenda des résidents, contentions, suivi nutritionnel, planning, messagerie d'équipe, protocoles et formation.
 
-Application web installable (PWA) : elle fonctionne sur **tablette, téléphone et ordinateur**, y compris **hors connexion** (les saisies sont mises en file d'attente puis envoyées au retour du réseau).
+Application web installable (PWA) : elle fonctionne sur **tablette, téléphone et ordinateur**, y compris **hors connexion** (les saisies sont mises en file d'attente puis envoyées au retour du réseau), avec **notifications** sur le téléphone.
+
+AideSoin est un outil d'**organisation et de traçabilité** des soins : les seuils d'alerte sont fixés par l'établissement et l'interprétation clinique revient aux professionnels.
 
 > Toutes les données de démonstration (résidents, personnel, numéros de téléphone) sont **fictives**.
 > Les protocoles et quiz fournis sont des **contenus indicatifs** à faire valider par l'IDEC et le médecin coordonnateur de chaque établissement.
@@ -12,7 +14,7 @@ Application web installable (PWA) : elle fonctionne sur **tablette, téléphone 
 ## Sommaire
 
 1. [Fonctionnalités](#fonctionnalités)
-2. [Démarrage rapide](#démarrage-rapide)
+2. [Démarrage rapide](#démarrage-rapide) — et [démonstration en ligne sur Render](#démonstration-en-ligne-en-5-minutes-render)
 3. [Comptes de démonstration](#comptes-de-démonstration)
 4. [Rôles et droits](#rôles-et-droits)
 5. [Configuration](#configuration)
@@ -33,14 +35,18 @@ Application web installable (PWA) : elle fonctionne sur **tablette, téléphone 
 | **Ma tournée** | Plan de soins du jour par résident, filtré sur le moment en cours (matin, midi, après-midi, soir, nuit). **Un toucher = soin validé.** Autres statuts : partiel, refusé, reporté, non fait (avec commentaire obligatoire pour refus / non fait et proposition de transmission). « Tout valider » par résident. Rattrapage limité à 2 jours (7 pour les IDE). |
 | **Transmissions ciblées** | Méthode **DAR** (Données – Actions – Résultats), cibles suggérées par catégorie, priorité (une transmission **urgente** déclenche une alerte), lecture / non-lu par personne, recherche, filtres, vue par jour, fiche de relève imprimable. |
 | **Surveillance** | Feuilles de saisie rapide du secteur : **repas** (0 à 100 % par repas), **hydratation** (+50 à +250 mL, objectif individuel, alerte sous le seuil), **élimination** (échelle de Bristol, urines, jours sans selles), **constantes** (TA, pouls, T°, SpO₂, FR, glycémie, douleur EN, poids — valeurs hors seuil en rouge), **nuit & humeur**. |
-| **Alertes** | Automatiques (seuils de constantes, fièvre, désaturation, douleur, perte de poids ≥ 5 %/mois, constipation, hydratation ou alimentation insuffisantes, chutes répétées) et manuelles. « Vu » / « Résolu » tracés. Résolution automatique quand la situation redevient normale. |
+| **Alertes** | Automatiques selon les **seuils fixés par l'établissement** (constantes, température, saturation, douleur, perte de poids ≥ 5 %/mois, jours sans selles, hydratation ou alimentation sous l'objectif, chutes répétées) et manuelles. « Vu » / « Résolu » tracés. Résolution automatique quand les valeurs reviennent dans les seuils. |
+| **Avant de partir** | Check-list de fin de poste : soins du poste à valider, saisies hors connexion, alertes non prises en compte, surveillances de contention en retard, hydratation, repas à tracer, transmissions, pesées du mois, rendez-vous des 24 h. Bandeau 45 min avant la fin du poste, rappel par notification, fiche de relève, déconnexion confirmée s'il reste des points. |
 | **Événements indésirables** | Déclaration de chute, fausse route, malaise, agressivité, fugue, erreur de soin… (lieu, circonstances, blessures, personnes prévenues), consignes de sécurité. Analyse des causes et actions correctives par l'encadrement. |
-| **Dossier résident** | Synthèse (risques, allergies, texture, aide aux transferts, appareillages, objectif hydrique, habitudes de vie), chronologie, transmissions, courbes de surveillance, plan de soins, évaluations (**Norton, Braden, Algoplus, MNA-SF**), plaies et escarres, événements, fiche administrative, **DLU** (dossier de liaison d'urgence) imprimable, exports. |
+| **Agenda des résidents** | Consultations, examens, hospitalisations programmées, sorties et visites ; vues jour, semaine et 30 jours ; préparation à cocher (à jeun, ordonnance, DLU, carte Vitale, transport…) ; encart « à jeun demain » pour l'équipe de nuit ; retour du rendez-vous ou motif d'annulation ; rappels de départ et de jeûne. |
+| **Contentions** | Selon la recommandation ANAES/HAS 2000 : prescription médicale motivée (alternatives essayées, validité, information, annexe au contrat de séjour), pose et retrait, surveillance programmée (« Contrôle RAS » en un toucher ou contrôle détaillé : respiration, peau, installation, confort), mobilisation, reconduction ou arrêt ; alerte en cas d'anomalie, rappels de surveillance. |
+| **Nutrition** | Pesées du mois (mensuelles, hebdomadaires si besoin), IMC, repas des 14 derniers jours, aide au repérage selon les critères HAS 2021 (≥ 70 ans), bilan nutritionnel par l'infirmier·ère avec conclusion posée ou confirmée par le médecin. |
+| **Dossier résident** | Synthèse (risques, allergies, texture, aide aux transferts, appareillages, objectif hydrique, habitudes de vie), chronologie, transmissions, courbes de surveillance, nutrition, plan de soins, rendez-vous, contentions, évaluations (**Norton, Braden, Algoplus, MNA-SF**), plaies et escarres, événements, fiche administrative, **DLU** (dossier de liaison d'urgence) imprimable, exports. **Étiquettes QR** des chambres : le dossier s'ouvre avec l'appareil photo du téléphone. |
 
 ### Équipe
 | Module | Ce qu'il permet |
 |---|---|
-| **Planning** | Mon planning, équipe du jour, planning mensuel du service (édition par l'encadrement, application de roulements), **échanges de poste** (demande → acceptation du collègue → validation du cadre). |
+| **Planning** | Mon planning, équipe du jour, planning mensuel du service (édition par l'encadrement, application de roulements), **échanges de poste** (demande → acceptation du collègue → validation du cadre), **abonnement depuis l'agenda du téléphone** (lien iCalendar personnel, révocable). |
 | **Messagerie** | Fils de discussion d'équipe et de secteur, messages directs, **annonces** (épinglées, importantes, accusés de lecture). Temps réel. |
 | **Protocoles** | 21 protocoles de bonnes pratiques (escarres, chutes, fausses routes, hydratation, dénutrition, douleur, Alzheimer, contention, fin de vie, urgences…), lecture attestée et versionnée, suivi des lectures par l'encadrement. |
 | **Formation** | 11 quiz de 8 questions corrigés côté serveur, avec explications ; résultats individuels et par équipe. |
@@ -50,13 +56,17 @@ Application web installable (PWA) : elle fonctionne sur **tablette, téléphone 
 |---|---|
 | **Pilotage** | GMP, répartition GIR, taux de réalisation des soins, chutes par semaine, événements par type, alertes par règle, transmissions, lecture des protocoles, scores de formation, exports CSV. |
 | **Personnel** | Comptes, rôles, secteurs, mots de passe temporaires, déverrouillage, désactivation. |
-| **Paramètres** | Établissement, secteurs, postes et horaires, moments de soins, **seuils d'alerte**, délais de sécurité. |
+| **Paramètres** | Établissement, secteurs, postes et horaires, moments de soins, **seuils d'alerte**, délais de sécurité, contenu des notifications. |
 | **Journal d'audit** | Connexions, consultations de dossiers, créations, modifications, suppressions — filtrable et exportable. |
-| **Profil** | Thème clair/sombre, taille du texte, contraste élevé, secteur par défaut, changement de mot de passe, installation de l'application. |
+| **Profil** | Thème clair/sombre, taille du texte, contraste élevé, vibration, secteur par défaut, notifications de l'appareil, planning dans l'agenda du téléphone, changement de mot de passe, installation de l'application. |
 
 ### Transversal
-- **Hors connexion** : consultation des dernières données et saisies en file d'attente (soins, transmissions, surveillances, déclarations), envoi automatique et anti-doublon au retour du réseau.
+- **Hors connexion** : consultation des dernières données et saisies en file d'attente (soins, transmissions, surveillances, pesées, contrôles de contention, rendez-vous, déclarations), envoi automatique et anti-doublon au retour du réseau.
 - **Temps réel** : nouvelles transmissions, alertes, messages et validations diffusés instantanément (SSE).
+- **Notifications push** (Web Push, sans service tiers) : alertes, messages, échanges, rappels de rendez-vous et de contention, fin de poste. Par défaut **sans donnée de santé** (type d'événement et chambre), et pendant les postes seulement pour les alertes et rappels de soins.
+- **Aide intégrée** : fiches pas à pas avec recherche, rubrique « Nouveautés », bandeau de bienvenue.
+- **Confort sur téléphone** : tirer l'écran vers le bas pour actualiser (application installée), vibration à la validation, écrans de chargement, mises en page adaptées.
+- **Page de présentation** publique (`/decouvrir/`) avec captures d'écran, lien depuis l'écran de connexion.
 - **Tablette partagée** : verrouillage automatique après inactivité (10 min par défaut), cache effacé à la déconnexion.
 - **Accessibilité** : grandes cibles tactiles, contraste élevé, trois tailles de texte, navigation clavier, libellés pour lecteurs d'écran.
 - **Journée de soins** : la nuit est rattachée à la journée commencée la veille (jusqu'au début du poste du matin).
@@ -81,7 +91,18 @@ npm run dev     # redémarrage automatique à chaque modification
 npm run seed    # réinitialise la base de démonstration
 npm test        # tests d'intégration de l'API
 npm run icons   # régénère les icônes PNG à partir de public/icons/icon.svg (nécessite Playwright)
+npm run vapid   # génère une paire de clés pour les notifications push
 ```
+
+### Démonstration en ligne en 5 minutes (Render)
+
+Pour essayer l'application sur un téléphone sans rien installer, le fichier [`render.yaml`](render.yaml) décrit un service prêt à l'emploi :
+
+1. pousser ce dépôt sur GitHub (ou GitLab) ;
+2. sur [dashboard.render.com](https://dashboard.render.com) : **New → Blueprint**, choisir le dépôt, puis **Apply** ;
+3. ouvrir `https://aidesoin-demo.onrender.com` (ou l'adresse affichée par Render) sur le téléphone, puis *Ajouter à l'écran d'accueil*.
+
+> ⚠ **Démonstration uniquement, avec des données fictives.** Sur la formule gratuite, le disque n'est pas conservé : la base de démonstration est recréée à chaque redémarrage, et le service se met en veille après 15 minutes sans visite (environ une minute pour se réveiller). **Ne jamais y saisir de données réelles** : un hébergement certifié HDS est obligatoire pour les données de santé (voir [`docs/CONFORMITE.md`](docs/CONFORMITE.md)).
 
 ---
 
@@ -108,7 +129,9 @@ Les droits sont vérifiés **côté serveur** sur chaque requête (`server/lib/a
 |---|:-:|:-:|:-:|:-:|
 | Consulter les résidents, valider les soins, transmissions, surveillances | ✔ | ✔ | ✔ | ✔ |
 | Modifier habitudes de vie, préférences, appareillages | ✔ | ✔ | ✔ | ✔ |
+| Rendez-vous des résidents, pesées, surveillance, pose et retrait des contentions | ✔ | ✔ | ✔ | ✔ |
 | Modifier le dossier (santé, risques, identité), plan de soins | | ✔ | ✔ | ✔ |
+| Prescription de contention (saisie, reconduction, arrêt), bilan nutritionnel, étiquettes QR | | ✔ | ✔ | ✔ |
 | Résoudre une alerte, gérer les plaies, supprimer une mesure d'un tiers | | ✔ | ✔ | ✔ |
 | Annonces, protocoles, statistiques, exports | | ✔ | ✔ | ✔ |
 | Planning, échanges, personnel, analyse des événements, journal d'audit | | | ✔ | ✔ |
@@ -133,7 +156,13 @@ Copier `.env.example` en `.env` :
 | `SESSION_MAX_HOURS` | `12` | Durée maximale d'une session |
 | `SESSION_IDLE_MINUTES` | `60` | Expiration serveur après inactivité |
 | `COOKIE_SECURE` | `0` (forcé à `1` en production) | Cookie réservé au HTTPS |
-| `TRUST_PROXY` | `0` | Mettre `1` derrière un reverse proxy |
+| `TRUST_PROXY` | `0` | Mettre `1` derrière un reverse proxy (Caddy, nginx, Render…) |
+| `PUBLIC_URL` | *(vide)* | Adresse publique (`https://…`) utilisée pour les aperçus de lien de la page de présentation ; sur Render, `RENDER_EXTERNAL_URL` est utilisée automatiquement |
+| `SITE_INDEXABLE` | comme `SEED_DEMO` | `1` : la page de présentation peut être indexée par les moteurs de recherche |
+| `PUSH_ENABLED` | `1` | Notifications push |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | *(générées)* | Clés des notifications push (`npm run vapid`) ; à défaut, générées au premier démarrage et conservées en base |
+| `VAPID_SUBJECT` | adresse du site | Contact de l'exploitant (`mailto:` ou `https:`) transmis aux services de push |
+| `PUSH_EXTRA_HOSTS` | *(vide)* | Services de push supplémentaires autorisés (liste séparée par des virgules) |
 
 Les postes, horaires, seuils d'alerte et délais se règlent ensuite dans **Administration → Paramètres**.
 
@@ -184,23 +213,27 @@ Signaler une vulnérabilité : contacter l'éditeur en privé (ne pas ouvrir de 
 
 ```
 server/
-  index.js            démarrage, tâches périodiques (alertes, purge des sessions)
-  app.js              Express : sécurité, API, service worker, fichiers statiques
+  index.js            démarrage, tâches périodiques (alertes, purge des sessions, rappels)
+  app.js              Express : sécurité, API, service worker, page de présentation, fichiers statiques
   config.js           configuration (.env)
   db/                 schéma SQLite, accès aux données, données de démonstration
-  lib/                authentification, droits, validation, alertes, audit, temps réel (SSE)
+  lib/                authentification, droits, validation, alertes, audit, temps réel (SSE),
+                      notifications push (Web Push), rappels, agenda, contentions, nutrition,
+                      fin de poste, iCalendar
   routes/             API REST (auth, résidents, soins, transmissions, observations, alertes,
-                      événements, plaies, évaluations, planning, messagerie, protocoles, quiz,
-                      tableau de bord, paramètres, audit, exports)
+                      événements, plaies, évaluations, agenda, contentions, nutrition, planning,
+                      messagerie, protocoles, quiz, tableau de bord, push, paramètres, audit, exports)
   data/               échelles d'évaluation, protocoles, quiz
 public/
   index.html, manifest.webmanifest, sw.js (service worker), icons/
+  decouvrir/          page de présentation publique (HTML, CSS, captures WebP)
   css/                design system (app.css) + styles par groupe de pages
-  js/core/            DOM sécurisé, routeur, API, hors ligne, temps réel, graphiques, formatage
+  js/core/            DOM sécurisé, routeur, API, hors ligne, temps réel, push, graphiques, formatage
   js/components/      formulaires et éléments partagés
   js/pages/           une page = un module chargé à la demande
 tests/                tests d'intégration (node:test)
 docs/                 conformité, plan de lancement, guide utilisateur
+render.yaml           démonstration en ligne sur Render (Blueprint)
 ```
 
 - **Backend** : Node.js 22, Express 5 (seule dépendance), SQLite intégré (`node:sqlite`).
@@ -218,7 +251,7 @@ La référence de l'API est décrite dans [`docs/ARCHITECTURE.md`](docs/ARCHITEC
 npm test
 ```
 
-Les tests démarrent l'application sur une base **en mémoire** avec les données de démonstration et vérifient notamment : sécurité (CSRF, CSP, cookies, verrouillage de compte, déconnexion), droits par rôle, traçabilité des consultations, validation des soins (unicité, idempotence hors ligne, bornes de dates), contrôles de saisie, déclenchement et résolution d'alertes, transmissions urgentes, échanges de postes, calcul des échelles, protocoles, quiz (réponses non exposées), statistiques, exports et paramètres.
+Les tests démarrent l'application sur une base **en mémoire** avec les données de démonstration et vérifient notamment : sécurité (CSRF, CSP, cookies, verrouillage de compte, déconnexion), droits par rôle, traçabilité des consultations, validation des soins (unicité, idempotence hors ligne, bornes de dates), contrôles de saisie, déclenchement et résolution d'alertes, transmissions urgentes, échanges de postes, calcul des échelles, protocoles, quiz (réponses non exposées), statistiques, exports et paramètres ; notifications push (chiffrement Web Push, préférences, confidentialité, hôtes autorisés), agenda et rappels, contentions, nutrition (critères HAS 2021), check-list de fin de poste, abonnement iCalendar, QR codes, page de présentation et préférences d'affichage.
 
 ---
 

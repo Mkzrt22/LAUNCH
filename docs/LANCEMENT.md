@@ -108,9 +108,9 @@ Segments à considérer :
 
 ### Étape 0 — Préparation (semaines 1 à 4)
 
-- Démo fonctionnelle avec **données fictives** (déjà disponible dans le dépôt).
+- Démo fonctionnelle avec **données fictives** (déjà disponible dans le dépôt), publiable en ligne en quelques minutes pour la faire essayer sur téléphone (`render.yaml`, voir le README).
 - Positionnement réglementaire écrit (cf. CONFORMITE.md) et formulations commerciales relues.
-- Supports : présentation de 10 diapositives, fiche produit d'une page, vidéo démo de 2 minutes.
+- Supports : page de présentation en ligne (`/decouvrir/`, captures réelles de l'application), présentation de 10 diapositives, fiche produit d'une page, vidéo démo de 2 minutes.
 
 ### Étape 1 — Validation terrain (semaines 2 à 8)
 
@@ -277,8 +277,10 @@ Ordres de grandeur **très indicatifs**, à affiner avec des devis.
 |---|---|---|
 | **M0 – M3** | **V1 pilote** | Démo → produit pilote : tournée et plan de soins, transmissions ciblées, suivi (constantes, hydratation, alimentation, élimination), chutes/escarres, planning, messagerie/annonces, protocoles, échelles, audit. **Hébergement HDS**, HTTPS, PostgreSQL, sauvegardes. Documents RGPD. Premier pilote. |
 | **M3 – M6** | **V1.x** | Itérations issues du terrain ; **MFA** ; comptes intérimaires temporaires ; restriction par secteur ; export complet résident et réversibilité ; purge paramétrable ; statistiques simples pour IDEC ; pentest. 2–3 pilotes. |
-| **M6 – M9** | **V2 interop** | **Connecteurs DUI** (import résidents, export soins/transmissions) avec 1 ou 2 éditeurs prioritaires ; **INS** ; **Pro Santé Connect / e-CPS** ; **notifications push** (PWA, puis natives) ; amélioration du hors ligne. Premiers contrats payants. |
-| **M9 – M12** | **V2.x / V3** | **Mode multi-établissement** (groupes : administration centralisée, comparaison d'indicateurs) ; **statistiques qualité** (chutes, escarres, taux de réalisation, hydratation) utiles pour l'évaluation HAS ; **application native** (iOS/Android) si les retours le justifient (MDM, notifications fiables, lecteurs NFC/QR en chambre) ; **IA d'aide à la rédaction** des transmissions **avec garde-fous**. |
+| **M6 – M9** | **V2 interop** | **Connecteurs DUI** (import résidents, export soins/transmissions) avec 1 ou 2 éditeurs prioritaires ; **INS** ; **Pro Santé Connect / e-CPS** ; notifications natives si les notifications de la PWA ne suffisent pas ; amélioration du hors ligne. Premiers contrats payants. |
+| **M9 – M12** | **V2.x / V3** | **Mode multi-établissement** (groupes : administration centralisée, comparaison d'indicateurs) ; **statistiques qualité** (chutes, escarres, taux de réalisation, hydratation) utiles pour l'évaluation HAS ; **application native** (iOS/Android) si les retours le justifient (MDM, notifications fiables, lecteurs NFC en chambre) ; **IA d'aide à la rédaction** des transmissions **avec garde-fous**. |
+
+**Déjà livré dans la version de démonstration** (en avance sur cette feuille de route) : notifications push de la PWA (sans donnée de santé par défaut, pendant les postes), check-list « Avant de partir » de fin de poste, agenda des résidents (préparation, jeûne, transport, rappels), suivi des contentions (prescription, surveillance, réévaluation), suivi nutritionnel (pesées, critères HAS 2021), étiquettes QR des chambres, planning dans l'agenda du téléphone, aide intégrée et page de présentation. À valider avec les équipes pendant le pilote.
 
 ### Garde-fous pour l'IA d'aide à la rédaction
 

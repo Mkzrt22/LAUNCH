@@ -112,3 +112,33 @@ describe('nouveautés', () => {
     }
   });
 });
+
+describe('démonstration en ligne (render.yaml)', () => {
+  test('service cohérent avec package.json, la version de Node et la route de santé', async () => {
+    const fs = await import('node:fs');
+    const yaml = fs.readFileSync(new URL('../render.yaml', import.meta.url), 'utf8');
+    const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+    const field = (k) => yaml.match(new RegExp(`^\\s+${k}: (.+)$`, 'm'))?.[1].trim();
+    assert.equal(field('runtime'), 'node');
+    assert.equal(field('plan'), 'free');
+    assert.equal(field('startCommand'), 'npm start');
+    assert.ok(pkg.scripts.start, 'script « start » absent');
+    assert.match(field('buildCommand'), /^npm ci\b/);
+    assert.ok(fs.existsSync(new URL('../package-lock.json', import.meta.url)), 'npm ci exige package-lock.json');
+    // Démonstration : données fictives, application derrière le proxy HTTPS de Render
+    for (const [k, v] of [['NODE_ENV', 'production'], ['SEED_DEMO', '"1"'], ['TRUST_PROXY', '"1"']]) {
+      assert.match(yaml, new RegExp(`- key: ${k}\\n\\s+value: ${v}\\n`), `${k} attendu à ${v}`);
+    }
+    // Aucune clé secrète dans le fichier
+    assert.doesNotMatch(yaml, /VAPID_PRIVATE_KEY:\s*\S|value: [A-Za-z0-9_-]{40,}/);
+    // Version de Node épinglée compatible avec « engines »
+    const major = Number(fs.readFileSync(new URL('../.node-version', import.meta.url), 'utf8').trim().split('.')[0]);
+    const min = Number(pkg.engines.node.match(/(\d+)/)[1]);
+    assert.ok(major >= min, `.node-version (${major}) < engines (${pkg.engines.node})`);
+    // La route de santé surveillée par Render répond
+    const health = field('healthCheckPath');
+    const r = await fetch(srv.base + health);
+    assert.equal(r.status, 200);
+    assert.equal((await r.json()).status, 'ok');
+  });
+});

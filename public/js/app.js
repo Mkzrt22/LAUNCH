@@ -142,6 +142,13 @@ function searchBox() {
 }
 
 // ── Coquille ──────────────────────────────────────────────────────────
+/** Instance de démonstration : rappel permanent que les données sont fictives */
+function demoPill() {
+  if (!state.publicInfo?.demo) return null;
+  return h('span.status-pill.demo-pill', { attrs: { title: 'Démonstration : données fictives. Ne saisissez aucune donnée réelle.' } },
+    icon('info', 'icon-sm'), 'Démo', h('span.sr-only', null, ' : données fictives, ne saisissez aucune donnée réelle'));
+}
+
 function connectionPill() {
   const el = h('span.status-pill');
   const update = () => {
@@ -204,6 +211,7 @@ function renderShell() {
       title,
       searchBox(),
       h('div.spacer.hide-mobile'),
+      demoPill(),
       connectionPill(),
       h('a.btn.btn-ghost.btn-icon', { href: '#/alertes', attrs: { title: 'Alertes' }, style: { position: 'relative' } }, icon('bell'), h('span.sr-only', null, 'Alertes'),
         h('span', { id: 'bell-badge', style: { position: 'absolute', top: '2px', right: '0' } })),

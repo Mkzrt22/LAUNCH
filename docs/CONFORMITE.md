@@ -147,7 +147,9 @@ Critères de choix complémentaires :
 
 ### 3.4 Et pour la démo / le développement ?
 
-Tant que l'application ne contient **que des données fictives** (le jeu de démonstration fourni), un hébergement classique est acceptable. **Ne jamais importer de vraies données de résidents** (même « pour tester ») sur un environnement non HDS. Ajoutez un bandeau « DÉMONSTRATION — données fictives » sur toute instance non HDS.
+Tant que l'application ne contient **que des données fictives** (le jeu de démonstration fourni), un hébergement classique est acceptable. **Ne jamais importer de vraies données de résidents** (même « pour tester ») sur un environnement non HDS. En mode démonstration (`SEED_DEMO=1`), l'écran de connexion présente les comptes de démonstration et une pastille « Démo » reste visible en haut de l'application.
+
+Le fichier `render.yaml` permet de publier une démonstration en ligne (Render, formule gratuite). Ce service n'est **pas** certifié HDS : il ne doit servir qu'à présenter l'application avec les données fictives, qui sont d'ailleurs recréées à chaque redémarrage.
 
 ---
 
@@ -208,6 +210,9 @@ Le **règlement (UE) 2017/745** (MDR) qualifie de **dispositif médical** un log
 |---|---|---|
 | Alertes sur les constantes (fièvre, SpO2, TA, perte de poids) | Peut être vue comme de la **surveillance** à finalité médicale | Présenter les seuils comme **paramétrés par l'établissement** sous la responsabilité de l'IDE/médecin ; formulation « à signaler à l'infirmier·ère », jamais « diagnostic » ; pas de calcul de risque propriétaire |
 | Échelles (Braden, Norton, Algoplus, MNA-SF…) | Calcul de score = aide à l'évaluation | Restituer le score de l'échelle validée **sans interprétation thérapeutique** ; citer la source ; l'interprétation reste au soignant |
+| Repérage de la dénutrition (critères HAS 2021) | Rassembler des critères peut être vu comme une **aide au diagnostic** | Présenter les critères mesurables (poids, IMC, apports tracés) comme une **aide au repérage**, citer la recommandation et ses seuils, rappeler que **le diagnostic est posé par le médecin** ; la conclusion du bilan est saisie par un professionnel |
+| Surveillance des contentions | Rappels de surveillance et alertes en cas d'anomalie | Mettre en œuvre la **prescription médicale** et la recommandation ANAES/HAS 2000 (traçabilité), sans décider à la place de l'équipe ; fréquence de surveillance fixée par le prescripteur |
+| Rappels et check-list de fin de poste | Faible : organisation du travail | Formuler en termes de **tâches à tracer ou à transmettre**, jamais de conduite thérapeutique |
 | Future IA (rédaction de transmissions, détection de signaux faibles) | **Fort risque** si l'IA suggère un diagnostic ou une conduite à tenir | Limiter l'IA à la **mise en forme du texte** saisi par le soignant ; validation humaine systématique ; analyse réglementaire **avant** développement |
 
 La **destination revendiquée** (notice, site web, plaquette commerciale, démo) compte autant que le code : n'écrivez jamais « détecte la déshydratation » ou « prévient les chutes » sans avoir tranché la question réglementaire.
@@ -245,24 +250,12 @@ C'est aussi un enjeu d'**adoption** : si les équipes perçoivent l'outil comme 
 | Purge des données locales | À la déconnexion, le cache API du service worker est vidé. La file d'attente hors ligne est rattachée à l'utilisateur : en cas de déconnexion volontaire avec des saisies non envoyées, l'utilisateur est averti puis la file est effacée ; en cas de verrouillage automatique, elle est conservée pour ce seul utilisateur et envoyée à sa reconnexion | Confidentialité sur appareil partagé |
 | Idempotence hors ligne | Chaque saisie hors ligne porte un identifiant unique (`client_uuid`) : un renvoi ne crée jamais de doublon | Intégrité des données |
 | Validation des entrées | Contrôle des types, longueurs et plages de valeurs côté serveur (`server/lib/validate.js`) ; requêtes SQL paramétrées ; interface construite via le DOM (aucune injection HTML) | OWASP (injection, XSS) |
-| Données de démonstration | Jeu de données **entièrement fictif** (`server/db/seed.js`) | Aucune donnée réelle en démo |
+| Données de démonstration | Jeu de données **entièrement fictif** (`server/db/seed.js`) ; en mode démonstration, une pastille « Démo » reste affichée en haut de l'écran | Aucune donnée réelle en démo |
+| Notifications push | Par défaut, **ni nom de résident ni donnée de santé** dans une notification (type d'événement et chambre seulement), car elle peut s'afficher sur un écran verrouillé ; l'aperçu du contenu est une option de l'administrateur. Alertes et rappels de soins envoyés **pendant les postes** seulement (préférence par défaut). Contenu chiffré de bout en bout (RFC 8291) ; seuls les services de push connus sont contactés ; désabonnement de l'appareil à la déconnexion (`server/lib/notify.js`, `server/lib/webpush.js`) | Confidentialité, droit à la déconnexion |
+| Planning dans l'agenda personnel | Lien iCalendar personnel contenant **les horaires de l'agent seulement** (ni résident, ni collègue) ; seul le hachage du jeton est conservé ; lien affiché une fois, révocable, création et suppression journalisées (`server/routes/calendar.js`) | Minimisation |
+| Étiquettes QR des chambres | Le QR code ne contient que l'adresse de l'application et le numéro de chambre ; l'ouverture du dossier exige une session (`public/js/pages/print-qr.js`) | Minimisation |
 
 **Ce qui n'est pas (encore) implémenté** et relève de l'hébergeur ou d'une évolution : chiffrement de la base au repos (à assurer par l'hébergeur HDS ou le chiffrement du disque), authentification forte (carte CPS / e-CPS / Pro Santé Connect, double facteur), sauvegardes externalisées automatiques (un script de sauvegarde est décrit dans le README), interconnexion avec le DPI de l'établissement, INS (identité nationale de santé).
-
----|---|---|
-| Sessions sécurisées | Jeton de session aléatoire stocké côté serveur, transmis par cookie **httpOnly**, **SameSite=Strict**, `Secure` en HTTPS ; expiration | Protection contre le vol de session par XSS et contre le CSRF |
-| Protection CSRF complémentaire | En-tête personnalisé exigé / contrôle d'origine sur les requêtes modifiantes | |
-| Hachage des mots de passe | **scrypt** (module `crypto` de Node.js) avec sel unique par utilisateur | Recommandations CNIL / ANSSI |
-| Verrouillage de compte | Blocage temporaire après plusieurs échecs de connexion | Recommandation CNIL mots de passe |
-| Limitation de débit | Rate limiting sur la connexion et l'API | Anti force brute / abus |
-| En-têtes de sécurité | **CSP** stricte, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`/`frame-ancestors`, etc. | OWASP |
-| Contrôle d'accès par rôle | Aide-soignant·e, infirmier·ère, cadre/IDEC, administrateur ; vérifié **côté serveur** sur chaque route | Besoin d'en connaître |
-| Journal d'audit | Création, modification, suppression **et consultation** des dossiers résidents ; connexions/déconnexions ; consultable par l'administrateur | Traçabilité, imputabilité |
-| Suppression logique tracée | Les éléments du dossier ne sont pas effacés physiquement ; la suppression est journalisée (qui, quand) | Intégrité du dossier de soins |
-| Déconnexion automatique | Verrouillage/déconnexion après une période d'inactivité (tablettes partagées) | |
-| Purge du cache hors ligne | Les données mises en cache par le service worker et la file d'attente hors ligne sont effacées à la déconnexion | Confidentialité sur appareil partagé |
-| Validation des entrées | Contrôle des types, longueurs et plages de valeurs côté serveur ; requêtes SQL paramétrées ; rendu de l'interface sans injection HTML | OWASP (injection, XSS) |
-| Données de démonstration | Jeu de données **entièrement fictif** | Aucune donnée réelle en démo |
 
 ---
 
